@@ -11,7 +11,8 @@ export interface User {
   createdAt: Date;
 }
 
-export type NewUser = Pick<User, 'name' | 'email' | 'passwordHash'>;
+/** The role is optional so registration defaults to USER; only the seed script passes ADMIN. */
+export type NewUser = Pick<User, 'name' | 'email' | 'passwordHash'> & { role?: Role };
 
 /** The service depends on this interface, so unit tests can swap in a fake. */
 export interface UserRepository {
