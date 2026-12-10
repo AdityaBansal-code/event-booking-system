@@ -3,6 +3,8 @@ import { z } from 'zod';
 const environmentSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(1),
+  JWT_EXPIRES_IN: z.string().min(1).default('1h'),
+  PORT: z.coerce.number().int().positive().default(3000),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

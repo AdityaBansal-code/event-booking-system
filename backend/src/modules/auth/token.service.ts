@@ -16,11 +16,16 @@ export interface TokenService {
 export class JwtTokenService implements TokenService {
   constructor(
     private readonly secret: string,
-    private readonly expiresIn: SignOptions['expiresIn'],
+    private readonly expiresIn: string,
   ) {}
 
   issue({ userId, role }: TokenPayload): string {
-    return jwt.sign({ role }, this.secret, { subject: userId, expiresIn: this.expiresIn });
+    // The library types expiresIn as a template-literal union; our value comes from env as a plain string.
+    const options: SignOptions = {
+      subject: userId,
+      expiresIn: this.expiresIn as SignOptions['expiresIn'],
+    };
+    return jwt.sign({ role }, this.secret, options);
   }
 
   /** Malformed, expired and wrongly signed tokens all end up as the same 401. */
