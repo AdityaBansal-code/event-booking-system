@@ -1,0 +1,11 @@
+services:
+  test-db:
+    image: postgres:17
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: events
+      POSTGRES_PASSWORD: events
+      POSTGRES_DB: events_test
+    tmpfs:
+      - /var/lib/postgresql/data
