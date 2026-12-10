@@ -1,15 +1,22 @@
 import express from 'express';
+import { createAuthenticate } from './middleware/authenticate';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { TokenService } from './modules/auth/token.service';
+import { createEventRouter } from './modules/events/event.routes';
+import { EventService } from './modules/events/event.service';
 
 export interface AppDependencies {
   authService: AuthService;
+  eventService: EventService;
+  tokens: TokenService;
 }
 
 /** Builds the app from its dependencies, so tests can wire real or fake ones without opening a port. */
 export function createApp(dependencies: AppDependencies) {
   const app = express();
+  const authenticate = createAuthenticate(dependencies.tokens);
 
   app.use(express.json());
 
@@ -18,6 +25,7 @@ export function createApp(dependencies: AppDependencies) {
   });
 
   app.use('/api/auth', createAuthRouter(dependencies.authService));
+  app.use('/api/events', createEventRouter(dependencies.eventService, authenticate));
 
   app.use(errorHandler);
 
