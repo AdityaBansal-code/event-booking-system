@@ -1,13 +1,17 @@
 import bcrypt from 'bcrypt';
-import { ConflictError } from '../../src/errors/appError';
+import jwt from 'jsonwebtoken';
+import { ConflictError, UnauthenticatedError } from '../../src/errors/appError';
 import { AuthService } from '../../src/modules/auth/auth.service';
+import { JwtTokenService } from '../../src/modules/auth/token.service';
 import { InMemoryUserRepository } from '../helpers/inMemoryUserRepository';
 
 const FAST_HASH_COST = 4;
+const JWT_SECRET = 'unit-test-secret';
 
 function createService() {
   const users = new InMemoryUserRepository();
-  const service = new AuthService(users, FAST_HASH_COST);
+  const tokens = new JwtTokenService(JWT_SECRET, '1h');
+  const service = new AuthService(users, tokens, FAST_HASH_COST);
   return { users, service };
 }
 
@@ -57,5 +61,60 @@ describe('AuthService.register', () => {
 
     await expect(duplicate).rejects.toBeInstanceOf(ConflictError);
     await expect(duplicate).rejects.toMatchObject({ code: 'EMAIL_TAKEN' });
+  });
+});
+
+describe('AuthService.login', () => {
+  async function createServiceWithRegisteredUser() {
+    const context = createService();
+    const registered = await context.service.register(validRegistration);
+    return { ...context, registered };
+  }
+
+  it('returns a JWT carrying the user id and role, plus the public user', async () => {
+    const { service, registered } = await createServiceWithRegisteredUser();
+
+    const result = await service.login({
+      email: validRegistration.email,
+      password: validRegistration.password,
+    });
+
+    const payload = jwt.verify(result.token, JWT_SECRET) as jwt.JwtPayload;
+    expect(payload.sub).toBe(registered.id);
+    expect(payload.role).toBe('USER');
+    expect(result.user).toEqual(registered);
+  });
+
+  it('accepts the email in any letter case', async () => {
+    const { service } = await createServiceWithRegisteredUser();
+
+    const result = await service.login({
+      email: 'ASHA@Example.com',
+      password: validRegistration.password,
+    });
+
+    expect(result.user.email).toBe('asha@example.com');
+  });
+
+  it('rejects a wrong password', async () => {
+    const { service } = await createServiceWithRegisteredUser();
+
+    const attempt = service.login({ email: validRegistration.email, password: 'wrong-password' });
+
+    await expect(attempt).rejects.toBeInstanceOf(UnauthenticatedError);
+  });
+
+  it('gives the same error for an unknown email as for a wrong password', async () => {
+    const { service } = await createServiceWithRegisteredUser();
+
+    const wrongPassword = await service
+      .login({ email: validRegistration.email, password: 'wrong-password' })
+      .catch((error: Error) => error);
+    const unknownEmail = await service
+      .login({ email: 'nobody@example.com', password: 'wrong-password' })
+      .catch((error: Error) => error);
+
+    expect(unknownEmail).toBeInstanceOf(UnauthenticatedError);
+    expect(unknownEmail).toMatchObject({ code: 'UNAUTHENTICATED', message: (wrongPassword as Error).message });
   });
 });
