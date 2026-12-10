@@ -15,6 +15,12 @@ export class ValidationError extends AppError {
   }
 }
 
+export class UnauthenticatedError extends AppError {
+  constructor(message: string) {
+    super(401, 'UNAUTHENTICATED', message);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code: string, message: string) {
     super(409, code, message);
