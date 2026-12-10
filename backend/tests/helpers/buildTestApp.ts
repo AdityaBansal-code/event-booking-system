@@ -1,7 +1,10 @@
 import { createApp } from '../../src/app';
+import { systemClock } from '../../src/domain/clock';
 import { AuthService } from '../../src/modules/auth/auth.service';
 import { JwtTokenService } from '../../src/modules/auth/token.service';
 import { PrismaUserRepository } from '../../src/modules/auth/user.repository';
+import { PrismaEventRepository } from '../../src/modules/events/event.repository';
+import { EventService } from '../../src/modules/events/event.service';
 import { prisma } from './database';
 
 const FAST_HASH_COST = 4;
@@ -11,5 +14,6 @@ export const TEST_JWT_SECRET = 'integration-test-secret';
 export function buildTestApp() {
   const tokens = new JwtTokenService(TEST_JWT_SECRET, '1h');
   const authService = new AuthService(new PrismaUserRepository(prisma), tokens, FAST_HASH_COST);
-  return createApp({ authService });
+  const eventService = new EventService(new PrismaEventRepository(prisma), systemClock);
+  return createApp({ authService, eventService, tokens });
 }
