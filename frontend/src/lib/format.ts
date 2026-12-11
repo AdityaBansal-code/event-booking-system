@@ -40,3 +40,8 @@ export function dayStartIso(date: string): string {
 export function dayEndIso(date: string): string {
   return new Date(`${date}T23:59:59.999`).toISOString()
 }
+
+/** Works in whole cents so 33.33 x 3 is exactly 99.99. The server calculates the real total; this is for display. */
+export function totalPrice(unitPrice: number, quantity: number): number {
+  return (Math.round(unitPrice * 100) * quantity) / 100
+}

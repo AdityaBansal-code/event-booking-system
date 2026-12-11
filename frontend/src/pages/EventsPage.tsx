@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { hasActiveFilters, type EventFilters } from '../api/events'
 import { Button } from '../components/Button'
+import { BookingDialog } from '../components/BookingDialog'
 import { EventCard } from '../components/EventCard'
 import { EventFiltersForm } from '../components/EventFiltersForm'
 import { useAuth } from '../context/useAuth'
@@ -28,6 +29,9 @@ export function EventsPage() {
   const searchedFilters = useDebouncedValue(filters, SEARCH_PAUSE_MS)
   const { status, events, error, retry } = useEvents(api, searchedFilters)
   const now = useNow()
+  // Only the id is kept, so the dialog always shows the freshest copy of the event after a reload.
+  const [bookingEventId, setBookingEventId] = useState<string | null>(null)
+  const bookingEvent = events.find((event) => event.id === bookingEventId)
 
   const filtered = hasActiveFilters(searchedFilters)
   const refreshing = status === 'loading' && events.length > 0
@@ -65,11 +69,19 @@ export function EventsPage() {
         <ul aria-busy={refreshing} className={`flex flex-col gap-4 transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
           {events.map((event) => (
             <li key={event.id}>
-              {/* Booking opens a dialog from the next step; until then the button has nothing to open. */}
-              <EventCard event={event} now={now} onBook={() => undefined} />
+              <EventCard event={event} now={now} onBook={(chosen) => setBookingEventId(chosen.id)} />
             </li>
           ))}
         </ul>
+      )}
+
+      {bookingEvent && (
+        <BookingDialog
+          event={bookingEvent}
+          onClose={() => setBookingEventId(null)}
+          onBooked={retry}
+          onEventChanged={retry}
+        />
       )}
     </div>
   )

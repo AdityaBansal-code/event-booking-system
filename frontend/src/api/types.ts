@@ -34,3 +34,18 @@ export interface EventDetails {
   ticketPrice: number
   seatsAvailable: number
 }
+
+export type BookingStatus = 'CONFIRMED' | 'CANCELLED'
+
+export interface Booking {
+  id: string
+  userId: string
+  eventId: string
+  tickets: number
+  /** The ticket price at the moment of booking; later price changes never alter it. */
+  unitPrice: number
+  totalPrice: number
+  status: BookingStatus
+  bookedAt: string
+  cancelledAt: string | null
+}
