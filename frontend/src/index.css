@@ -1,1 +1,81 @@
 @import 'tailwindcss';
+
+/*
+  Design tokens. Neutrals lean slightly blue so they sit well with the cobalt accent.
+  Status colours (success, warning, danger) are separate from the accent on purpose,
+  so "sold out" or "cancelled" never reads as a brand colour.
+*/
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-line: #dde2ec;
+  /* Borders of form fields need more contrast than decorative dividers so the control is easy to see. */
+  --color-field: #8b97ae;
+  --color-ink: #131a2b;
+  --color-ink-muted: #556078;
+
+  --color-accent: #2f55d4;
+  --color-accent-hover: #2444b0;
+  --color-accent-soft: #e6ecfc;
+  --color-on-accent: #ffffff;
+
+  --color-success: #167a4a;
+  --color-success-soft: #e3f5ea;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fff1d6;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fce8e6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #0c111c;
+    --color-surface: #151c2c;
+    --color-line: #263049;
+    --color-field: #52617f;
+    --color-ink: #e8ecf5;
+    --color-ink-muted: #9aa6bf;
+
+    --color-accent: #7c98f5;
+    --color-accent-hover: #98affa;
+    --color-accent-soft: #1c2745;
+    --color-on-accent: #0b1020;
+
+    --color-success: #5fd39a;
+    --color-success-soft: #12281d;
+    --color-warning: #f2b556;
+    --color-warning-soft: #2f2410;
+    --color-danger: #f28b82;
+    --color-danger-soft: #331a19;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
