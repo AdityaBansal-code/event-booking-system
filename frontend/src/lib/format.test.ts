@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayEndIso, dayStartIso, formatEventDay, formatEventTime, formatPrice, hasStarted } from './format'
+import { dayEndIso, dayStartIso, formatEventDay, formatEventTime, formatPrice, hasStarted, totalPrice } from './format'
 
 describe('formatPrice', () => {
   it.each([
@@ -47,5 +47,16 @@ describe('day range for the date filters', () => {
 
   it('ends the last day at the end of that day, so events that evening are included', () => {
     expect(dayEndIso('2099-09-01')).toBe('2099-09-01T23:59:59.999Z')
+  })
+})
+
+describe('totalPrice', () => {
+  it.each([
+    [33.33, 3, 99.99],
+    [0.1, 3, 0.3],
+    [499.5, 2, 999],
+    [1499, 1, 1499],
+  ])('%d x %d is exactly %d, with no floating point drift', (price, quantity, expected) => {
+    expect(totalPrice(price, quantity)).toBe(expected)
   })
 })
