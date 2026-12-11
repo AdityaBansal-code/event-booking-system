@@ -1,5 +1,10 @@
 import { randomUUID } from 'crypto';
-import { Booking, BookingRepository, NewBooking } from '../../src/modules/bookings/booking.repository';
+import {
+  Booking,
+  BookingRepository,
+  BookingWithEvent,
+  NewBooking,
+} from '../../src/modules/bookings/booking.repository';
 import { InMemoryEventRepository } from './inMemoryEventRepository';
 
 /** Fake repository that shares the fake event store, so seat changes are visible to the tests. */
@@ -22,5 +27,17 @@ export class InMemoryBookingRepository implements BookingRepository {
     const booking: Booking = { id: randomUUID(), status: 'CONFIRMED', cancelledAt: null, ...newBooking };
     this.bookings.push(booking);
     return booking;
+  }
+
+  async findByUser(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookings
+      .filter((booking) => booking.userId === userId)
+      .sort((first, second) => second.bookedAt.getTime() - first.bookedAt.getTime())
+      .map((booking) => {
+        const { id, eventCode, name, venue, category, dateTime } = this.events.events.find(
+          (event) => event.id === booking.eventId,
+        )!;
+        return { ...booking, event: { id, eventCode, name, venue, category, dateTime } };
+      });
   }
 }
