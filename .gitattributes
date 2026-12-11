@@ -1,0 +1,7 @@
+# Always use LF in the repository and in working copies, whatever the OS or user git config.
+* text=auto eol=lf
+
+# Binary files must never be touched by line-ending conversion.
+*.png binary
+*.jpg binary
+*.ico binary
