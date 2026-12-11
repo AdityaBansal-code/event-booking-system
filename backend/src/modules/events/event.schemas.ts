@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_MONEY_AMOUNT, MAX_SEATS_PER_EVENT } from '../../domain/limits';
 import { EVENT_CATEGORIES } from './event.repository';
 
 const hasAtMostTwoDecimals = (value: number) => /^\d+(\.\d{1,2})?$/.test(String(value));
@@ -26,8 +27,13 @@ const createEventFields = z.object({
   ticketPrice: z
     .number()
     .min(0, 'Ticket price cannot be negative')
+    .max(MAX_MONEY_AMOUNT, `Ticket price cannot exceed ${MAX_MONEY_AMOUNT}`)
     .refine(hasAtMostTwoDecimals, 'Ticket price can have at most 2 decimal places'),
-  seatsAvailable: z.number().int('Seats must be a whole number').min(0, 'Seats cannot be negative'),
+  seatsAvailable: z
+    .number()
+    .int('Seats must be a whole number')
+    .min(0, 'Seats cannot be negative')
+    .max(MAX_SEATS_PER_EVENT, `Seats cannot exceed ${MAX_SEATS_PER_EVENT}`),
 });
 
 export const createEventSchema = createEventFields;

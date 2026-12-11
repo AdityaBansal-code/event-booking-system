@@ -1,6 +1,7 @@
 import express from 'express';
 import { createAuthenticate } from './middleware/authenticate';
 import { errorHandler } from './middleware/errorHandler';
+import { routeNotFound } from './middleware/notFound';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { TokenService } from './modules/auth/token.service';
@@ -31,6 +32,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use('/api/events', createEventRouter(dependencies.eventService, authenticate));
   app.use('/api', createBookingRouter(dependencies.bookingService, authenticate));
 
+  app.use(routeNotFound);
   app.use(errorHandler);
 
   return app;

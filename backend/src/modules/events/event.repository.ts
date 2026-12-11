@@ -50,6 +50,14 @@ export interface EventRepository {
   search(criteria: EventSearchCriteria): Promise<Event[]>;
 }
 
+/**
+ * Prisma's `contains` becomes a SQL ILIKE but does not escape the pattern characters, so a
+ * search for "%" would match every event. Backslash is Postgres's default escape character.
+ */
+function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/g, '\\$&');
+}
+
 export class PrismaEventRepository implements EventRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -101,8 +109,8 @@ export class PrismaEventRepository implements EventRepository {
   async search(criteria: EventSearchCriteria): Promise<Event[]> {
     const rows = await this.prisma.event.findMany({
       where: {
-        name: criteria.name ? { contains: criteria.name, mode: 'insensitive' } : undefined,
-        venue: criteria.venue ? { contains: criteria.venue, mode: 'insensitive' } : undefined,
+        name: criteria.name ? { contains: escapeLikePattern(criteria.name), mode: 'insensitive' } : undefined,
+        venue: criteria.venue ? { contains: escapeLikePattern(criteria.venue), mode: 'insensitive' } : undefined,
         category: criteria.category,
         dateTime: { gt: criteria.upcomingAfter, gte: criteria.from, lte: criteria.to },
         ticketPrice: { gte: criteria.minPrice, lte: criteria.maxPrice },

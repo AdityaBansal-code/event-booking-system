@@ -1,5 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../errors/appError';
 import { Clock } from '../../domain/clock';
+import { MAX_SEATS_PER_EVENT } from '../../domain/limits';
 import { Event, EventChanges, EventFilters, EventRepository, NewEvent } from './event.repository';
 
 function normaliseEventCode(eventCode: string): string {
@@ -64,7 +65,14 @@ export class EventService {
       throw new ValidationError('Seats must be a whole number of at least 1', 'INVALID_SEAT_COUNT');
     }
 
-    await this.getExisting(id);
+    const event = await this.getExisting(id);
+
+    if (event.seatsAvailable + seats > MAX_SEATS_PER_EVENT) {
+      throw new ValidationError(
+        `An event cannot hold more than ${MAX_SEATS_PER_EVENT} seats`,
+        'SEAT_LIMIT_EXCEEDED',
+      );
+    }
 
     return this.events.addSeats(id, seats);
   }
