@@ -30,4 +30,10 @@ describe('App routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument()
   })
+
+  it('shows a logged-in user their bookings page at /bookings', async () => {
+    renderWithProviders(<App />, { route: '/bookings', user: asha, fetchFn: noEvents() })
+
+    expect(await screen.findByRole('heading', { name: 'My bookings' })).toBeInTheDocument()
+  })
 })
