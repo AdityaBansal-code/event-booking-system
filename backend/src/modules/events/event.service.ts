@@ -1,6 +1,6 @@
 import { ConflictError, ValidationError } from '../../errors/appError';
 import { Clock } from '../../domain/clock';
-import { Event, EventRepository, NewEvent } from './event.repository';
+import { Event, EventFilters, EventRepository, NewEvent } from './event.repository';
 
 function normaliseEventCode(eventCode: string): string {
   return eventCode.trim().toUpperCase();
@@ -28,5 +28,25 @@ export class EventService {
     }
 
     return this.events.create({ ...input, eventCode });
+  }
+
+  /**
+   * Lists upcoming events, optionally filtered. The plain list and the search endpoint
+   * both use this, so an event that has already started never shows up in either.
+   */
+  async findUpcoming(filters: EventFilters = {}): Promise<Event[]> {
+    if (filters.from && filters.to && filters.from > filters.to) {
+      throw new ValidationError('The start date must not be after the end date');
+    }
+
+    if (
+      filters.minPrice !== undefined &&
+      filters.maxPrice !== undefined &&
+      filters.minPrice > filters.maxPrice
+    ) {
+      throw new ValidationError('The minimum price must not be above the maximum price');
+    }
+
+    return this.events.search({ ...filters, upcomingAfter: this.clock.now() });
   }
 }

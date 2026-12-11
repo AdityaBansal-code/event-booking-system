@@ -16,10 +16,28 @@ export interface Event {
 
 export type NewEvent = Omit<Event, 'id'>;
 
+/** Every filter is optional; the ones given are combined with AND. */
+export interface EventFilters {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  from?: Date;
+  to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export interface EventSearchCriteria extends EventFilters {
+  /** Only events starting after this moment are returned. */
+  upcomingAfter: Date;
+}
+
 /** The service depends on this interface, so unit tests can swap in a fake. */
 export interface EventRepository {
   findByCode(eventCode: string): Promise<Event | null>;
   create(newEvent: NewEvent): Promise<Event>;
+  /** Matching events, soonest first. */
+  search(criteria: EventSearchCriteria): Promise<Event[]>;
 }
 
 export class PrismaEventRepository implements EventRepository {
@@ -33,6 +51,20 @@ export class PrismaEventRepository implements EventRepository {
   async create(newEvent: NewEvent): Promise<Event> {
     const row = await this.prisma.event.create({ data: newEvent });
     return this.toEvent(row);
+  }
+
+  async search(criteria: EventSearchCriteria): Promise<Event[]> {
+    const rows = await this.prisma.event.findMany({
+      where: {
+        name: criteria.name ? { contains: criteria.name, mode: 'insensitive' } : undefined,
+        venue: criteria.venue ? { contains: criteria.venue, mode: 'insensitive' } : undefined,
+        category: criteria.category,
+        dateTime: { gt: criteria.upcomingAfter, gte: criteria.from, lte: criteria.to },
+        ticketPrice: { gte: criteria.minPrice, lte: criteria.maxPrice },
+      },
+      orderBy: { dateTime: 'asc' },
+    });
+    return rows.map((row) => this.toEvent(row));
   }
 
   // Prisma returns money as Decimal; the API exposes it as a plain number.

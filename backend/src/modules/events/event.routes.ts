@@ -1,8 +1,8 @@
 import { RequestHandler, Router } from 'express';
 import { requireAdmin } from '../../middleware/requireAdmin';
-import { validateBody } from '../../middleware/validate';
+import { validateBody, validateQuery } from '../../middleware/validate';
 import { EventController } from './event.controller';
-import { createEventSchema } from './event.schemas';
+import { createEventSchema, searchEventsSchema } from './event.schemas';
 import { EventService } from './event.service';
 
 export function createEventRouter(eventService: EventService, authenticate: RequestHandler): Router {
@@ -11,6 +11,8 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
 
   router.use(authenticate);
 
+  router.get('/', controller.listUpcoming);
+  router.get('/search', validateQuery(searchEventsSchema), controller.search);
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
 
   return router;

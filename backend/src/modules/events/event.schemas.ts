@@ -3,14 +3,26 @@ import { EVENT_CATEGORIES } from './event.repository';
 
 const hasAtMostTwoDecimals = (value: number) => /^\d+(\.\d{1,2})?$/.test(String(value));
 
+const isoDateTime = z.iso
+  .datetime({ offset: true, error: 'Date must be an ISO 8601 date and time' })
+  .transform((value) => new Date(value));
+
+export const searchEventsSchema = z.object({
+  name: z.string().trim().min(1).optional(),
+  venue: z.string().trim().min(1).optional(),
+  category: z.enum(EVENT_CATEGORIES, { error: `Category must be one of ${EVENT_CATEGORIES.join(', ')}` }).optional(),
+  from: isoDateTime.optional(),
+  to: isoDateTime.optional(),
+  minPrice: z.coerce.number({ error: 'minPrice must be a number' }).min(0, 'minPrice cannot be negative').optional(),
+  maxPrice: z.coerce.number({ error: 'maxPrice must be a number' }).min(0, 'maxPrice cannot be negative').optional(),
+});
+
 export const createEventSchema = z.object({
   eventCode: z.string().trim().min(1, 'Event code is required'),
   name: z.string().trim().min(1, 'Name is required'),
   venue: z.string().trim().min(1, 'Venue is required'),
   category: z.enum(EVENT_CATEGORIES, { error: `Category must be one of ${EVENT_CATEGORIES.join(', ')}` }),
-  dateTime: z.iso
-    .datetime({ offset: true, error: 'Date must be an ISO 8601 date and time' })
-    .transform((value) => new Date(value)),
+  dateTime: isoDateTime,
   ticketPrice: z
     .number()
     .min(0, 'Ticket price cannot be negative')
