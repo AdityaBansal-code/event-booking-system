@@ -1,6 +1,6 @@
-import { ConflictError, ValidationError } from '../../errors/appError';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors/appError';
 import { Clock } from '../../domain/clock';
-import { Event, EventFilters, EventRepository, NewEvent } from './event.repository';
+import { Event, EventChanges, EventFilters, EventRepository, NewEvent } from './event.repository';
 
 function normaliseEventCode(eventCode: string): string {
   return eventCode.trim().toUpperCase();
@@ -31,6 +31,45 @@ export class EventService {
   }
 
   /**
+   * Changes the given fields of an event. Booked prices are snapshots, so a new ticket price
+   * only affects future bookings. Keeping the event's own code is not a duplicate.
+   */
+  async update(id: string, changes: EventChanges): Promise<Event> {
+    await this.getExisting(id);
+
+    if (changes.dateTime && changes.dateTime <= this.clock.now()) {
+      throw new ValidationError('Event date must be in the future');
+    }
+
+    if (changes.eventCode === undefined) {
+      return this.events.update(id, changes);
+    }
+
+    const eventCode = normaliseEventCode(changes.eventCode);
+    const eventWithCode = await this.events.findByCode(eventCode);
+
+    if (eventWithCode && eventWithCode.id !== id) {
+      throw new ConflictError('DUPLICATE_EVENT_CODE', `Event code ${eventCode} is already in use`);
+    }
+
+    return this.events.update(id, { ...changes, eventCode });
+  }
+
+  /** Deletes an event, unless people still hold confirmed bookings for it. */
+  async delete(id: string): Promise<void> {
+    await this.getExisting(id);
+
+    if (await this.events.hasConfirmedBookings(id)) {
+      throw new ConflictError(
+        'EVENT_HAS_BOOKINGS',
+        'This event has confirmed bookings and cannot be deleted',
+      );
+    }
+
+    await this.events.delete(id);
+  }
+
+  /**
    * Lists upcoming events, optionally filtered. The plain list and the search endpoint
    * both use this, so an event that has already started never shows up in either.
    */
@@ -48,5 +87,15 @@ export class EventService {
     }
 
     return this.events.search({ ...filters, upcomingAfter: this.clock.now() });
+  }
+
+  private async getExisting(id: string): Promise<Event> {
+    const event = await this.events.findById(id);
+
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return event;
   }
 }

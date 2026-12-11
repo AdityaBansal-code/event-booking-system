@@ -17,7 +17,7 @@ export const searchEventsSchema = z.object({
   maxPrice: z.coerce.number({ error: 'maxPrice must be a number' }).min(0, 'maxPrice cannot be negative').optional(),
 });
 
-export const createEventSchema = z.object({
+const createEventFields = z.object({
   eventCode: z.string().trim().min(1, 'Event code is required'),
   name: z.string().trim().min(1, 'Name is required'),
   venue: z.string().trim().min(1, 'Venue is required'),
@@ -29,3 +29,14 @@ export const createEventSchema = z.object({
     .refine(hasAtMostTwoDecimals, 'Ticket price can have at most 2 decimal places'),
   seatsAvailable: z.number().int('Seats must be a whole number').min(0, 'Seats cannot be negative'),
 });
+
+export const createEventSchema = createEventFields;
+
+export const updateEventSchema = createEventFields
+  .omit({ seatsAvailable: true })
+  .partial()
+  .extend({
+    // Present only so a sent value fails with a helpful message instead of being silently dropped.
+    seatsAvailable: z.never({ error: 'Seats cannot be changed here; use add-seats' }).optional(),
+  })
+  .refine((changes) => Object.keys(changes).length > 0, 'Provide at least one field to update');

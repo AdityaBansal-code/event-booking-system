@@ -16,6 +16,9 @@ export interface Event {
 
 export type NewEvent = Omit<Event, 'id'>;
 
+/** Seats are deliberately not editable here: they change only through add-seats, booking and cancelling. */
+export type EventChanges = Partial<Omit<NewEvent, 'seatsAvailable'>>;
+
 /** Every filter is optional; the ones given are combined with AND. */
 export interface EventFilters {
   name?: string;
@@ -35,7 +38,12 @@ export interface EventSearchCriteria extends EventFilters {
 /** The service depends on this interface, so unit tests can swap in a fake. */
 export interface EventRepository {
   findByCode(eventCode: string): Promise<Event | null>;
+  findById(id: string): Promise<Event | null>;
   create(newEvent: NewEvent): Promise<Event>;
+  update(id: string, changes: EventChanges): Promise<Event>;
+  hasConfirmedBookings(id: string): Promise<boolean>;
+  /** Removes the event together with its cancelled bookings. */
+  delete(id: string): Promise<void>;
   /** Matching events, soonest first. */
   search(criteria: EventSearchCriteria): Promise<Event[]>;
 }
@@ -48,9 +56,35 @@ export class PrismaEventRepository implements EventRepository {
     return row && this.toEvent(row);
   }
 
+  async findById(id: string): Promise<Event | null> {
+    const row = await this.prisma.event.findUnique({ where: { id } });
+    return row && this.toEvent(row);
+  }
+
   async create(newEvent: NewEvent): Promise<Event> {
     const row = await this.prisma.event.create({ data: newEvent });
     return this.toEvent(row);
+  }
+
+  async update(id: string, changes: EventChanges): Promise<Event> {
+    const row = await this.prisma.event.update({ where: { id }, data: changes });
+    return this.toEvent(row);
+  }
+
+  async hasConfirmedBookings(id: string): Promise<boolean> {
+    const confirmedCount = await this.prisma.booking.count({
+      where: { eventId: id, status: 'CONFIRMED' },
+    });
+    return confirmedCount > 0;
+  }
+
+  async delete(id: string): Promise<void> {
+    // Only CANCELLED bookings are removed. If a booking was confirmed after the service's check,
+    // the foreign key rejects the event delete instead of silently erasing someone's booking.
+    await this.prisma.$transaction([
+      this.prisma.booking.deleteMany({ where: { eventId: id, status: 'CANCELLED' } }),
+      this.prisma.event.delete({ where: { id } }),
+    ]);
   }
 
   async search(criteria: EventSearchCriteria): Promise<Event[]> {

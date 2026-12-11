@@ -1,6 +1,10 @@
 import { Request, Response } from 'express';
-import { EventFilters, NewEvent } from './event.repository';
+import { EventChanges, EventFilters, NewEvent } from './event.repository';
 import { EventService } from './event.service';
+
+interface EventIdParams {
+  id: string;
+}
 
 export class EventController {
   constructor(private readonly eventService: EventService) {}
@@ -12,7 +16,19 @@ export class EventController {
     response.status(201).json(event);
   };
 
-  listUpcoming = async (_request: Request, response: Response): Promise<void> => {
+  update = async (request: Request<EventIdParams>, response: Response): Promise<void> => {
+    const changes: EventChanges = request.body;
+
+    response.json(await this.eventService.update(request.params.id, changes));
+  };
+
+  delete = async (request: Request<EventIdParams>, response: Response): Promise<void> => {
+    await this.eventService.delete(request.params.id);
+
+    response.sendStatus(204);
+  };
+
+  listUpcoming =async (_request: Request, response: Response): Promise<void> => {
     response.json(await this.eventService.findUpcoming());
   };
 
