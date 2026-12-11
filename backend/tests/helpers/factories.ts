@@ -19,3 +19,24 @@ export function insertEvent(overrides: Partial<Prisma.EventUncheckedCreateInput>
     },
   });
 }
+
+export function insertUser(overrides: Partial<Prisma.UserUncheckedCreateInput> = {}) {
+  sequence += 1;
+  return prisma.user.create({
+    data: {
+      name: 'Test User',
+      email: `user-${sequence}@example.com`,
+      passwordHash: 'not-a-real-hash',
+      ...overrides,
+    },
+  });
+}
+
+export function insertBooking(
+  overrides: Pick<Prisma.BookingUncheckedCreateInput, 'userId' | 'eventId'> &
+    Partial<Prisma.BookingUncheckedCreateInput>,
+) {
+  return prisma.booking.create({
+    data: { tickets: 2, unitPrice: 500, totalPrice: 1000, ...overrides },
+  });
+}

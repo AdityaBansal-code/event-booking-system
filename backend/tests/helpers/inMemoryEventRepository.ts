@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import {
   Event,
+  EventChanges,
   EventRepository,
   EventSearchCriteria,
   NewEvent,
@@ -9,16 +10,36 @@ import {
 /** Fake repository so event rules can be unit-tested without a database. */
 export class InMemoryEventRepository implements EventRepository {
   readonly events: Event[] = [];
+  /** Ids of events that a test has declared to have confirmed bookings. */
+  readonly eventIdsWithConfirmedBookings = new Set<string>();
   lastSearchCriteria?: EventSearchCriteria;
 
   async findByCode(eventCode: string): Promise<Event | null> {
     return this.events.find((event) => event.eventCode === eventCode) ?? null;
   }
 
+  async findById(id: string): Promise<Event | null> {
+    return this.events.find((event) => event.id === id) ?? null;
+  }
+
   async create(newEvent: NewEvent): Promise<Event> {
     const event: Event = { id: randomUUID(), ...newEvent };
     this.events.push(event);
     return event;
+  }
+
+  async update(id: string, changes: EventChanges): Promise<Event> {
+    const event = this.events.find((candidate) => candidate.id === id)!;
+    Object.assign(event, changes);
+    return event;
+  }
+
+  async hasConfirmedBookings(id: string): Promise<boolean> {
+    return this.eventIdsWithConfirmedBookings.has(id);
+  }
+
+  async delete(id: string): Promise<void> {
+    this.events.splice(this.events.findIndex((event) => event.id === id), 1);
   }
 
   // Only records what the service asked for; real filtering is covered by the integration tests.
