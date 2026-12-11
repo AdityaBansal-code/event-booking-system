@@ -4,12 +4,15 @@ import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { TokenService } from './modules/auth/token.service';
+import { createBookingRouter } from './modules/bookings/booking.routes';
+import { BookingService } from './modules/bookings/booking.service';
 import { createEventRouter } from './modules/events/event.routes';
 import { EventService } from './modules/events/event.service';
 
 export interface AppDependencies {
   authService: AuthService;
   eventService: EventService;
+  bookingService: BookingService;
   tokens: TokenService;
 }
 
@@ -26,6 +29,7 @@ export function createApp(dependencies: AppDependencies) {
 
   app.use('/api/auth', createAuthRouter(dependencies.authService));
   app.use('/api/events', createEventRouter(dependencies.eventService, authenticate));
+  app.use('/api', createBookingRouter(dependencies.bookingService, authenticate));
 
   app.use(errorHandler);
 
