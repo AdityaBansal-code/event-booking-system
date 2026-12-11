@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Booking as BookingRow, PrismaClient } from '@prisma/client';
 import { Event } from '../events/event.repository';
 
@@ -47,22 +48,41 @@ function toBooking(row: BookingRow): Booking {
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Reserving the seats and recording the booking happen in ONE SQL statement.
+   *
+   * The conditional UPDATE checks and decrements together, so two simultaneous bookings cannot
+   * both pass: the second waits for the row lock, then re-evaluates "seatsAvailable >= tickets"
+   * against the already reduced value. The INSERT only selects from the rows the UPDATE
+   * returned, so no seats means no booking row, and either both writes happen or neither does.
+   *
+   * It is a single statement, and not a Prisma interactive transaction, because a transaction
+   * holds a pooled connection across four round trips. In a flash sale that exhausts the pool
+   * and requests time out while seats stay unsold. One round trip frees connections much sooner.
+   */
   async createIfSeatsAvailable(newBooking: NewBooking): Promise<Booking | null> {
-    return this.prisma.$transaction(async (transaction) => {
-      // One conditional UPDATE does the check and the decrement together. Two simultaneous
-      // bookings cannot both pass the check, because the second UPDATE waits for the row lock
-      // and then re-evaluates "seatsAvailable >= tickets" against the already reduced value.
-      const { count } = await transaction.event.updateMany({
-        where: { id: newBooking.eventId, seatsAvailable: { gte: newBooking.tickets } },
-        data: { seatsAvailable: { decrement: newBooking.tickets } },
-      });
+    const rows = await this.prisma.$queryRaw<BookingRow[]>`
+      WITH reserved AS (
+        UPDATE "Event"
+        SET "seatsAvailable" = "seatsAvailable" - ${newBooking.tickets}
+        WHERE "id" = ${newBooking.eventId} AND "seatsAvailable" >= ${newBooking.tickets}
+        RETURNING "id"
+      )
+      INSERT INTO "Booking"
+        ("id", "userId", "eventId", "tickets", "unitPrice", "totalPrice", "status", "bookedAt")
+      SELECT
+        ${randomUUID()},
+        ${newBooking.userId},
+        reserved."id",
+        ${newBooking.tickets},
+        ${String(newBooking.unitPrice)}::numeric,
+        ${String(newBooking.totalPrice)}::numeric,
+        'CONFIRMED'::"BookingStatus",
+        (${newBooking.bookedAt.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+      FROM reserved
+      RETURNING "id", "userId", "eventId", "tickets", "unitPrice", "totalPrice", "status", "bookedAt", "cancelledAt"`;
 
-      if (count === 0) {
-        return null;
-      }
-
-      return toBooking(await transaction.booking.create({ data: newBooking }));
-    });
+    return rows.length === 0 ? null : toBooking(rows[0]);
   }
 
   async findByUser(userId: string): Promise<BookingWithEvent[]> {
