@@ -55,6 +55,20 @@ export class EventService {
     return this.events.update(id, { ...changes, eventCode });
   }
 
+  /**
+   * Adds seats to an event. This is the only way an admin can change the seat count;
+   * update deliberately cannot, so there is one source of truth for seat accounting.
+   */
+  async addSeats(id: string, seats: number): Promise<Event> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new ValidationError('Seats must be a whole number of at least 1', 'INVALID_SEAT_COUNT');
+    }
+
+    await this.getExisting(id);
+
+    return this.events.addSeats(id, seats);
+  }
+
   /** Deletes an event, unless people still hold confirmed bookings for it. */
   async delete(id: string): Promise<void> {
     await this.getExisting(id);

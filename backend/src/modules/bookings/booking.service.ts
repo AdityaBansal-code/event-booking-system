@@ -2,7 +2,7 @@ import { Clock } from '../../domain/clock';
 import { multiplyPrice } from '../../domain/money';
 import { NotFoundError, ValidationError } from '../../errors/appError';
 import { EventRepository } from '../events/event.repository';
-import { Booking, BookingRepository } from './booking.repository';
+import { Booking, BookingRepository, BookingWithEvent } from './booking.repository';
 
 function notEnoughSeats(seatsAvailable: number): ValidationError {
   if (seatsAvailable === 0) {
@@ -61,5 +61,10 @@ export class BookingService {
     }
 
     return booking;
+  }
+
+  /** The user's own bookings, newest first, cancelled ones included. */
+  listForUser(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookings.findByUser(userId);
   }
 }

@@ -41,6 +41,8 @@ export interface EventRepository {
   findById(id: string): Promise<Event | null>;
   create(newEvent: NewEvent): Promise<Event>;
   update(id: string, changes: EventChanges): Promise<Event>;
+  /** Adds to the current seat count in the database, so simultaneous additions all count. */
+  addSeats(id: string, seats: number): Promise<Event>;
   hasConfirmedBookings(id: string): Promise<boolean>;
   /** Removes the event together with its cancelled bookings. */
   delete(id: string): Promise<void>;
@@ -68,6 +70,15 @@ export class PrismaEventRepository implements EventRepository {
 
   async update(id: string, changes: EventChanges): Promise<Event> {
     const row = await this.prisma.event.update({ where: { id }, data: changes });
+    return this.toEvent(row);
+  }
+
+  async addSeats(id: string, seats: number): Promise<Event> {
+    // increment runs inside the UPDATE itself; reading the count first would lose concurrent additions.
+    const row = await this.prisma.event.update({
+      where: { id },
+      data: { seatsAvailable: { increment: seats } },
+    });
     return this.toEvent(row);
   }
 

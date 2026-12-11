@@ -32,6 +32,11 @@ const createEventFields = z.object({
 
 export const createEventSchema = createEventFields;
 
+// Whole-number and minimum checks are business rules and live in EventService.
+export const addSeatsSchema = z.object({
+  seats: z.number({ error: 'seats must be a number' }),
+});
+
 export const updateEventSchema = createEventFields
   .omit({ seatsAvailable: true })
   .partial()

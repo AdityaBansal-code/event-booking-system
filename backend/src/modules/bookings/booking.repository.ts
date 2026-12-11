@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { Booking as BookingRow, PrismaClient } from '@prisma/client';
+import { Event } from '../events/event.repository';
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
 
@@ -20,6 +21,13 @@ export type NewBooking = Pick<
   'userId' | 'eventId' | 'tickets' | 'unitPrice' | 'totalPrice' | 'bookedAt'
 >;
 
+/** Just enough of the event to show a booking in a list. */
+export type EventSummary = Pick<Event, 'id' | 'eventCode' | 'name' | 'venue' | 'category' | 'dateTime'>;
+
+export interface BookingWithEvent extends Booking {
+  event: EventSummary;
+}
+
 /** The service depends on this interface, so unit tests can swap in a fake. */
 export interface BookingRepository {
   /**
@@ -27,6 +35,13 @@ export interface BookingRepository {
    * Returns null when there are not enough seats left at that moment.
    */
   createIfSeatsAvailable(newBooking: NewBooking): Promise<Booking | null>;
+  /** All of a user's bookings, cancelled ones included, newest first. */
+  findByUser(userId: string): Promise<BookingWithEvent[]>;
+}
+
+// Prisma returns money as Decimal; the API exposes it as a plain number.
+function toBooking(row: BookingRow): Booking {
+  return { ...row, unitPrice: row.unitPrice.toNumber(), totalPrice: row.totalPrice.toNumber() };
 }
 
 export class PrismaBookingRepository implements BookingRepository {
@@ -46,12 +61,21 @@ export class PrismaBookingRepository implements BookingRepository {
         return null;
       }
 
-      const row = await transaction.booking.create({ data: newBooking });
-      return {
-        ...row,
-        unitPrice: row.unitPrice.toNumber(),
-        totalPrice: row.totalPrice.toNumber(),
-      };
+      return toBooking(await transaction.booking.create({ data: newBooking }));
     });
+  }
+
+  async findByUser(userId: string): Promise<BookingWithEvent[]> {
+    const rows = await this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: { bookedAt: 'desc' },
+      include: {
+        event: {
+          select: { id: true, eventCode: true, name: true, venue: true, category: true, dateTime: true },
+        },
+      },
+    });
+
+    return rows.map(({ event, ...row }) => ({ ...toBooking(row), event }));
   }
 }

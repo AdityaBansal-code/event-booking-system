@@ -17,4 +17,8 @@ export class BookingController {
 
     response.status(201).json(booking);
   };
+
+  listMine = async (request: Request, response: Response): Promise<void> => {
+    response.json(await this.bookingService.listForUser(request.user!.id));
+  };
 }
