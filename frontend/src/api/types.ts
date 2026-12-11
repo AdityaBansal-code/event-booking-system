@@ -49,3 +49,8 @@ export interface Booking {
   bookedAt: string
   cancelledAt: string | null
 }
+
+/** A booking as returned by "my bookings": with a summary of the event it is for. */
+export interface BookingWithEvent extends Booking {
+  event: Pick<EventDetails, 'id' | 'eventCode' | 'name' | 'venue' | 'category' | 'dateTime'>
+}
