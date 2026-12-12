@@ -1,7 +1,7 @@
 -------------------------------|---------|----------|---------|---------|-------------------
 File                           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------------------|---------|----------|---------|---------|-------------------
-All files                      |   98.59 |    96.62 |   96.15 |   98.53 |                   
+All files                      |   98.63 |    96.75 |   96.32 |   98.58 |                   
  src                           |     100 |      100 |     100 |     100 |                   
   app.ts                       |     100 |      100 |     100 |     100 |                   
  src/config                    |     100 |      100 |     100 |     100 |                   
@@ -38,7 +38,7 @@ All files                      |   98.59 |    96.62 |   96.15 |   98.53 |
   event.routes.ts              |     100 |      100 |     100 |     100 |                   
   event.schemas.ts             |     100 |      100 |     100 |     100 |                   
   event.service.ts             |     100 |      100 |     100 |     100 |                   
- tests/helpers                 |   94.95 |    96.77 |   87.17 |   94.44 |                   
+ tests/helpers                 |   94.95 |    97.05 |   87.17 |   94.44 |                   
   authTokens.ts                |     100 |      100 |     100 |     100 |                   
   buildTestApp.ts              |     100 |      100 |     100 |     100 |                   
   database.ts                  |     100 |       75 |     100 |     100 | 6                 
@@ -47,16 +47,8 @@ All files                      |   98.59 |    96.62 |   96.15 |   98.53 |
   inMemoryEventRepository.ts   |     100 |      100 |     100 |     100 |                   
   inMemoryUserRepository.ts    |     100 |      100 |     100 |     100 |                   
 -------------------------------|---------|----------|---------|---------|-------------------
-
-=============================== Coverage summary ===============================
-Statements   : 98.59% ( 491/498 )
-Branches     : 96.62% ( 143/148 )
-Functions    : 96.15% ( 125/130 )
-Lines        : 98.53% ( 471/478 )
-================================================================================
-
-Test Suites: 30 passed, 30 total
-Tests:       228 passed, 228 total
+Test Suites: 34 passed, 34 total
+Tests:       276 passed, 276 total
 Snapshots:   0 total
-Time:        19.669 s, estimated 43 s
+Time:        62.35 s
 Ran all test suites.

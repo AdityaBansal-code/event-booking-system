@@ -4,15 +4,17 @@ A full-stack app for browsing events and booking tickets. Users register, search
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Tests:** 228 backend (Jest, Supertest, real Postgres) and 172 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 94.9%. Reports are in [`docs/test-report/`](docs/test-report).
+- **Tests:** 276 backend (Jest, Supertest, real Postgres) and 257 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.2%. Reports are in [`docs/test-report/`](docs/test-report).
 
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 
-| Events | Booking |
+| Home | Events |
 |---|---|
-| ![Events](docs/screenshots/events.png) | ![Booking dialog](docs/screenshots/booking-dialog.png) |
-| **My bookings** | **Admin** |
-| ![My bookings](docs/screenshots/my-bookings.png) | ![Admin](docs/screenshots/admin.png) |
+| ![Home](docs/screenshots/home.png) | ![Events](docs/screenshots/events.png) |
+| **Event page and booking** | **My bookings** |
+| ![Event page](docs/screenshots/event.png) | ![My bookings](docs/screenshots/my-bookings.png) |
+| **Admin** | **Log in** |
+| ![Admin](docs/screenshots/admin.png) | ![Log in](docs/screenshots/login.png) |
 
 ## Run it locally
 
@@ -53,7 +55,7 @@ npm install
 npm run dev                          # http://localhost:5173
 ```
 
-In development Vite forwards `/api` to the backend on port 3000, so there is no CORS setup.
+In development Vite forwards `/api` to the backend on port 3000, so there is no CORS setup. If port 3000 is taken, run the API on another port and start Vite with `API_PROXY_TARGET=http://localhost:3001`.
 
 Register an account in the UI to book tickets. Log in with the seeded admin to see the **Admin** tab.
 
@@ -86,6 +88,7 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "..." } 
 | POST | `/api/auth/login` | Public | Log in, returns a JWT |
 | POST | `/api/events` | Admin | Create an event |
 | GET | `/api/events` | Logged in | Upcoming events, soonest first |
+| GET | `/api/events/:id` | Logged in | One event, including one that has already started |
 | GET | `/api/events/search` | Logged in | Filter by `name`, `venue`, `category`, `from`/`to`, `minPrice`/`maxPrice` (combined with AND) |
 | PUT | `/api/events/:id` | Admin | Update details (never seats) |
 | DELETE | `/api/events/:id` | Admin | Delete an event |
@@ -94,7 +97,19 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "..." } 
 | GET | `/api/bookings/me` | Logged in | Own bookings, newest first |
 | POST | `/api/bookings/:id/cancel` | Owner | Cancel a booking |
 
+The events list and search are paged: `page` (default 1) and `pageSize` (default 20, at most 100). The body stays a plain array and the header `X-Total-Count` holds how many events match across all pages. Events with the same start time are ordered by id, so a page never repeats or skips one.
+
 Status codes: 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (duplicate event code, already cancelled, event has bookings), 413 body too large, 503 database busy (with `Retry-After`).
+
+## Deploying
+
+The pieces are independent, so they can live on different hosts (for example Neon, Render and Vercel):
+
+1. **Database:** a PostgreSQL database. Run `npx prisma migrate deploy` and `npx prisma db seed` against it once.
+2. **API:** build command `npm install && npm run build`, start command `npm start`. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET` (a long random value), `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by the seed), and `CORS_ORIGINS` set to the frontend's address, for example `https://your-app.vercel.app`.
+3. **Frontend:** build command `npm run build`, output folder `dist`. Set `VITE_API_URL` to the API's address. `frontend/vercel.json` makes a page refresh on routes like `/bookings` work.
+
+With `CORS_ORIGINS` unset the API sends no CORS headers, which is right when the frontend is served from the same address or through the Vite dev proxy.
 
 ## Business rules
 
@@ -130,18 +145,26 @@ I first built this with an interactive Prisma transaction. Under a simulated fla
 
 **Time.** Dates are stored in UTC and shown in the visitor's time zone. Services take an injected clock so time rules are tested without waiting.
 
-**Frontend.** Search is debounced and ignores stale responses. After a booking, the list reloads so seat counts are current; if the event changed while the dialog was open (sold out, started, deleted), the dialog says so and refreshes. The dialogs share one accessible `Modal` (focus trap, Escape, focus returns to the opener). Light and dark themes follow the system setting.
+Search is debounced and ignores stale responses. Each event has its own page with a ticket selector, a live total, and clear sold-out and already-started states; the server still decides whether a booking succeeds, and a failure that shows the event changed reloads it. The cancel and admin dialogs share one accessible `Modal` (focus trap, Escape, focus returns to the opener), and every action reports its result in a toast. Lists are paged 12 at a time and a changed search starts again from page 1. Light and dark themes follow the system setting.
+
+**Pages.** `/` is a landing page for visitors and a home page (search, happening soon, categories) once logged in; `/events` is the full list with filters, `/events/:id` the event page, `/bookings` the user's bookings and `/admin` the event management. The header search and the category tiles open `/events` with the filter already applied.
+
+**Design.** A warm paper background with near-black ink and one vermilion accent, a serif face (Fraunces) for headings and Inter for everything else, thin borders, one radius, and subtle motion that respects reduced-motion settings. The shared pieces (header, footer, page header, event card, tag, empty and error states, buttons, fields, toasts) are used on every screen so they stay alike. The brief has no image field, so each event is shown with a photograph chosen from its category, always the same one for the same event. Photographs are from Unsplash and are served from the app itself.
+
+**Scale.** I loaded a throwaway database with 1,000,000 users, 5,000 events and 2,000,000 bookings. Reads stayed fast (bookings of a user ~1,000 requests/s, search ~550/s) and a 500-user flash sale on 100 seats sold exactly 100 tickets. It also showed two problems that are now fixed: the events list returned every event at once (now paged), and looking up bookings by event scanned the whole table (now indexed).
 
 **Edge cases handled on purpose:** malformed JSON and oversized bodies return JSON errors instead of crashing, unknown routes return a JSON 404, search treats `%` and `_` as plain characters, values beyond database limits are rejected with 400 instead of failing as 500s, and an expired session sends the user to login.
 
 ## Known limitations
 
+- Event lists need a login (the brief marks them protected), so the visitor landing page shows categories and how it works, not events.
+- Events have no image or description field, so the photograph is stock imagery chosen by category, not the event's own.
 - The events list and the admin list show **upcoming** events only. An event that has started disappears from both, as the brief's "upcoming" implies, so the admin cannot edit or delete it afterwards.
 - JWTs are stateless: a token stays valid until it expires (1 hour by default) even if the user is deleted. There is no refresh token or logout on the server.
 - No email confirmation, password reset, or payment. Booking is not a purchase.
 - No rate limiting on login.
 - The session token is kept in `localStorage`, which is simple but readable by any script on the page.
-- Not deployed. For a hosted frontend, the backend needs CORS configured for its origin.
+- Deployment is supported (CORS, API address, build and start scripts) but I have not run it on a real host, so the steps above are untested there.
 
 ## Repository layout
 
