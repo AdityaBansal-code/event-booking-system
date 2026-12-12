@@ -66,4 +66,5 @@ model Booking {
   event       Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
   @@index([userId])
+  @@index([eventId])
 }
