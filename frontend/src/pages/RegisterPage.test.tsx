@@ -33,6 +33,22 @@ async function fillAndSubmit(
 }
 
 describe('RegisterPage', () => {
+  it('confirms a successful registration with a notification', async () => {
+    const { user } = renderRegister(registrationSucceeds())
+
+    await fillAndSubmit(user, { name: 'Asha Rao', email: 'asha@example.com', password: 'correct-horse' })
+
+    expect(await screen.findByText('Your account is ready')).toBeInTheDocument()
+  })
+
+  it('lets the password be shown while typing it', async () => {
+    const { user } = renderRegister(registrationSucceeds())
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+  })
+
   it('shows the name, email and password fields, a button and a way back to login', () => {
     renderRegister(registrationSucceeds())
 

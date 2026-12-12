@@ -14,7 +14,7 @@ export function SelectField({ label, className = '', children, ...selectProps }:
       </label>
       <select
         id={id}
-        className={`h-10 w-full rounded-md border border-field bg-surface px-3 text-sm text-ink ${className}`}
+        className={`h-11 w-full rounded-lg border border-field bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 ${className}`}
         {...selectProps}
       >
         {children}

@@ -27,7 +27,7 @@ export function EventFiltersForm({ value, onChange }: EventFiltersFormProps) {
       role="search"
       aria-label="Filter events"
       onSubmit={(event) => event.preventDefault()}
-      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
+      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4"
     >
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr] lg:grid-cols-[2fr_1fr_auto]">
         <TextField

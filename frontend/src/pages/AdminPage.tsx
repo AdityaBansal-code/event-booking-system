@@ -1,13 +1,22 @@
 import { useState } from 'react'
-import type { EventFilters } from '../api/events'
+import { EVENTS_PAGE_SIZE, type EventFilters } from '../api/events'
 import type { EventDetails } from '../api/types'
 import { AddSeatsDialog } from '../components/AddSeatsDialog'
 import { Button } from '../components/Button'
+import { CategoryTag } from '../components/CategoryTag'
+import { Container } from '../components/Container'
 import { DeleteEventDialog } from '../components/DeleteEventDialog'
+import { EmptyState } from '../components/EmptyState'
+import { ErrorPanel } from '../components/ErrorPanel'
 import { EventFormDialog } from '../components/EventFormDialog'
+import { PageHeader } from '../components/PageHeader'
+import { Pagination } from '../components/Pagination'
+import { PosterImage } from '../components/PosterImage'
 import { useAuth } from '../context/useAuth'
-import { useEvents } from '../hooks/useEvents'
+import { useToast } from '../context/useToast'
+import { usePagedEvents } from '../hooks/usePagedEvents'
 import { formatEventDay, formatEventTime, formatPrice } from '../lib/format'
+import { posterFor } from '../lib/poster'
 
 // A module-level constant, so the hook sees the same filters on every render.
 const NO_FILTERS: EventFilters = {}
@@ -20,7 +29,7 @@ function LoadingSkeleton() {
   return (
     <div role="status" aria-label="Loading events" className="flex flex-col gap-3">
       {[0, 1, 2].map((placeholder) => (
-        <div key={placeholder} className="h-24 animate-pulse rounded-2xl border border-line bg-surface" />
+        <div key={placeholder} className="h-28 animate-pulse rounded-xl border border-line bg-surface" />
       ))}
       <span className="sr-only">Loading events</span>
     </div>
@@ -29,40 +38,31 @@ function LoadingSkeleton() {
 
 export function AdminPage() {
   const { api } = useAuth()
-  const { status, events, error, retry } = useEvents(api, NO_FILTERS)
+  const { showToast } = useToast()
+  const { status, events, total, error, retry, page, setPage } = usePagedEvents(api, NO_FILTERS)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   // Only the id is kept, so a dialog always shows the freshest copy of the event.
   const target: EventDetails | undefined =
     dialog && dialog.kind !== 'create' ? events.find((event) => event.id === dialog.eventId) : undefined
 
-  function closeAndReload() {
+  /** Closes the open dialog, tells the admin what happened, and reloads the list. */
+  function finish(message: string) {
     setDialog(null)
+    showToast(message)
     retry()
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-semibold text-ink">Manage events</h1>
+    <Container className="flex flex-col gap-6 py-8 sm:py-10">
+      <PageHeader title="Manage events">
         <Button onClick={() => setDialog({ kind: 'create' })}>New event</Button>
-      </div>
+      </PageHeader>
 
-      {status === 'error' && (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-danger-soft p-5 text-danger">
-          <p>{error}</p>
-          <Button variant="secondary" onClick={retry}>
-            Try again
-          </Button>
-        </div>
-      )}
+      {status === 'error' && <ErrorPanel message={error} onRetry={retry} />}
 
       {status === 'loading' && events.length === 0 && <LoadingSkeleton />}
 
-      {status === 'success' && events.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-line p-8">
-          <p className="font-display text-lg font-medium text-ink">No upcoming events</p>
-        </div>
-      )}
+      {status === 'success' && events.length === 0 && <EmptyState title="No upcoming events" />}
 
       {events.length > 0 && (
         <ul className="flex flex-col gap-3">
@@ -70,11 +70,14 @@ export function AdminPage() {
             <li
               key={event.id}
               aria-label={event.name}
-              className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 lg:flex-row lg:items-center lg:justify-between"
+              className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-card lg:flex-row lg:items-center"
             >
-              <div className="flex min-w-0 flex-col gap-0.5">
+              <PosterImage src={posterFor(event)} className="aspect-[16/10] rounded-lg lg:w-36 lg:shrink-0" />
+
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <CategoryTag category={event.category} />
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <h2 className="font-display text-lg font-semibold text-ink">{event.name}</h2>
+                  <h2 className="font-display text-lg font-semibold tracking-tight text-ink">{event.name}</h2>
                   <span className="font-mono text-xs text-ink-muted">{event.eventCode}</span>
                 </div>
                 <p className="text-sm text-ink-muted">{event.venue}</p>
@@ -114,16 +117,20 @@ export function AdminPage() {
         </ul>
       )}
 
-      {dialog?.kind === 'create' && <EventFormDialog onClose={() => setDialog(null)} onSaved={closeAndReload} />}
+      <Pagination page={page} pageSize={EVENTS_PAGE_SIZE} total={total} onPageChange={setPage} />
+
+      {dialog?.kind === 'create' && (
+        <EventFormDialog onClose={() => setDialog(null)} onSaved={() => finish('Event created')} />
+      )}
       {dialog?.kind === 'edit' && target && (
-        <EventFormDialog event={target} onClose={() => setDialog(null)} onSaved={closeAndReload} />
+        <EventFormDialog event={target} onClose={() => setDialog(null)} onSaved={() => finish('Changes saved')} />
       )}
       {dialog?.kind === 'seats' && target && (
-        <AddSeatsDialog event={target} onClose={() => setDialog(null)} onSaved={closeAndReload} />
+        <AddSeatsDialog event={target} onClose={() => setDialog(null)} onSaved={() => finish('Seats added')} />
       )}
       {dialog?.kind === 'delete' && target && (
-        <DeleteEventDialog event={target} onClose={() => setDialog(null)} onDeleted={closeAndReload} />
+        <DeleteEventDialog event={target} onClose={() => setDialog(null)} onDeleted={() => finish('Event deleted')} />
       )}
-    </div>
+    </Container>
   )
 }

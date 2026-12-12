@@ -81,9 +81,9 @@ export function Modal({ title, onClose, dismissable = true, children }: ModalPro
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={keepTabInside}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-overlay"
       >
-        <h2 id={titleId} className="mb-4 font-display text-xl font-semibold text-ink">
+        <h2 id={titleId} className="mb-4 font-display text-xl font-semibold tracking-tight text-ink">
           {title}
         </h2>
         {children}

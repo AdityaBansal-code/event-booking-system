@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
 import type { EventDetails } from '../api/types'
 import { EventCard } from './EventCard'
 
@@ -17,9 +17,12 @@ const rockNight: EventDetails = {
   seatsAvailable: 120,
 }
 
-function renderCard(overrides: Partial<EventDetails> = {}, onBook = vi.fn()) {
-  render(<EventCard event={{ ...rockNight, ...overrides }} now={NOW} onBook={onBook} />)
-  return { onBook }
+function renderCard(overrides: Partial<EventDetails> = {}) {
+  render(
+    <MemoryRouter>
+      <EventCard event={{ ...rockNight, ...overrides }} now={NOW} />
+    </MemoryRouter>,
+  )
 }
 
 describe('EventCard', () => {
@@ -34,19 +37,24 @@ describe('EventCard', () => {
     expect(screen.getByText('120 left')).toBeInTheDocument()
   })
 
-  it('lets the user book, passing the event on', async () => {
-    const { onBook } = renderCard()
+  it('links to the event page', () => {
+    renderCard()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Book' }))
+    expect(screen.getByRole('link', { name: 'Rock Night' })).toHaveAttribute('href', '/events/e1')
+  })
 
-    expect(onBook).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }))
+  it('shows a photograph that belongs to the event category, hidden from screen readers', () => {
+    renderCard()
+
+    const photograph = document.querySelector('img')!
+    expect(photograph.getAttribute('src')).toMatch(/^\/images\/events\/concert-\d\.jpg$/)
+    expect(photograph).toHaveAttribute('alt', '')
   })
 
   it('warns when only a few seats are left', () => {
     renderCard({ seatsAvailable: 3 })
 
     expect(screen.getByText('Only 3 left')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled()
   })
 
   it('does not warn at the threshold boundary of 11 seats', () => {
@@ -55,30 +63,30 @@ describe('EventCard', () => {
     expect(screen.getByText('11 left')).toBeInTheDocument()
   })
 
-  it('disables booking and says so when the event is sold out', async () => {
-    const { onBook } = renderCard({ seatsAvailable: 0 })
+  it('says sold out, and shows no seat count, when no seats are left', () => {
+    renderCard({ seatsAvailable: 0 })
 
-    const button = screen.getByRole('button', { name: 'Sold out' })
-    expect(button).toBeDisabled()
-    await userEvent.click(button)
-    expect(onBook).not.toHaveBeenCalled()
+    expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 
-  it('disables booking once the event has started', () => {
-    renderCard({ dateTime: '2026-05-31T18:00:00.000Z' })
+  it('says the event started once it has, even when seats remain', () => {
+    renderCard({ dateTime: '2026-06-01T09:00:00.000Z' })
 
-    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
+    expect(screen.getByText('Event started')).toBeInTheDocument()
+    expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 
   it('treats an event starting at this very moment as started', () => {
     renderCard({ dateTime: NOW.toISOString() })
 
-    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
+    expect(screen.getByText('Event started')).toBeInTheDocument()
   })
 
   it('says the event started, not that it is sold out, when both are true', () => {
-    renderCard({ dateTime: '2026-05-31T18:00:00.000Z', seatsAvailable: 0 })
+    renderCard({ dateTime: '2026-06-01T09:00:00.000Z', seatsAvailable: 0 })
 
-    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
+    expect(screen.getByText('Event started')).toBeInTheDocument()
+    expect(screen.queryByText('Sold out')).not.toBeInTheDocument()
   })
 })

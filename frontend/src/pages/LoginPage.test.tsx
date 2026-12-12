@@ -48,6 +48,23 @@ describe('LoginPage', () => {
     })
   })
 
+  it('confirms a successful login with a notification', async () => {
+    const { user } = renderLogin(loginSucceeds())
+
+    await fillAndSubmit(user, 'asha@example.com', 'correct-horse')
+
+    expect(await screen.findByText('You are logged in')).toBeInTheDocument()
+  })
+
+  it('lets the password be shown while typing it', async () => {
+    const { user } = renderLogin(loginSucceeds())
+    await user.type(screen.getByLabelText('Password'), 'correct-horse')
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+  })
+
   it('returns the user to the page they originally asked for', async () => {
     const { user } = renderLogin(loginSucceeds(), {
       route: { pathname: '/login', state: { from: { pathname: '/bookings' } } },

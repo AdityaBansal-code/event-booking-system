@@ -4,8 +4,10 @@ import { ApiError } from '../api/client'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '../components/Button'
 import { FormError } from '../components/FormError'
+import { PasswordField } from '../components/PasswordField'
 import { TextField } from '../components/TextField'
 import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { destinationAfterLogin } from '../lib/navigation'
 import { isValidEmail } from '../lib/validation'
 
@@ -24,6 +26,7 @@ function validate(email: string, password: string): FieldErrors {
 
 export function LoginPage() {
   const { login } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -44,6 +47,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email.trim(), password)
+      showToast('You are logged in')
       navigate(destinationAfterLogin(location.state), { replace: true })
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
@@ -63,19 +67,18 @@ export function LoginPage() {
           onChange={(event) => setEmail(event.target.value)}
           error={fieldErrors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
         />
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-      <Link to="/register" className="mt-5 inline-block text-sm font-medium text-accent hover:underline">
+      <Link to="/register" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
         Create an account
       </Link>
     </AuthLayout>

@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Booking, EventDetails } from '../api/types'
 import { asha, errorResponse, jsonResponse, renderWithProviders } from '../test/render'
-import { BookingDialog } from './BookingDialog'
+import { BookingPanel } from './BookingPanel'
 
 const rockNight: EventDetails = {
   id: 'e1',
@@ -27,32 +28,25 @@ const confirmedBooking: Booking = {
   cancelledAt: null,
 }
 
+const NOW = new Date('2026-06-01T10:00:00Z')
+
 function renderDialog(fetchFn: typeof fetch, event: EventDetails = rockNight) {
-  const callbacks = { onClose: vi.fn(), onBooked: vi.fn(), onEventChanged: vi.fn() }
-  const view = renderWithProviders(
-    <BookingDialog event={event} {...callbacks} />,
-    { user: asha, fetchFn },
-  )
+  const callbacks = { onBooked: vi.fn(), onEventChanged: vi.fn() }
+  const view = renderWithProviders(<BookingPanel event={event} now={NOW} {...callbacks} />, { user: asha, fetchFn })
   return { ...callbacks, ...view }
 }
 
 const bookingSucceeds = () => vi.fn<typeof fetch>(async () => jsonResponse(201, confirmedBooking))
 
-describe('BookingDialog', () => {
+describe('BookingPanel', () => {
   it('shows the event, one ticket by default and the price for it', () => {
     renderDialog(bookingSucceeds())
 
-    expect(screen.getByRole('dialog', { name: 'Book tickets' })).toBeInTheDocument()
-    expect(screen.getByText('Rock Night')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Get tickets' })).toBeInTheDocument()
+    expect(screen.getByText('per ticket')).toBeInTheDocument()
     expect(screen.getByLabelText('Tickets')).toHaveValue(1)
     expect(screen.getByTestId('booking-total')).toHaveTextContent('₹499.50')
     expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled()
-  })
-
-  it('puts the cursor in the ticket field so the number can be typed straight away', () => {
-    renderDialog(bookingSucceeds())
-
-    expect(screen.getByLabelText('Tickets')).toHaveFocus()
   })
 
   it('updates the total as the number of tickets changes', async () => {
@@ -118,15 +112,23 @@ describe('BookingDialog', () => {
     expect(onBooked).toHaveBeenCalledWith(confirmedBooking)
   })
 
-  it('offers a way to see the booking, and to close', async () => {
-    const { user, onClose } = renderDialog(bookingSucceeds())
+  it('offers a way to see the booking, and to book more', async () => {
+    const { user } = renderDialog(bookingSucceeds())
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
     await screen.findByRole('heading', { name: 'Booking confirmed' })
 
     expect(screen.getByRole('link', { name: 'View my bookings' })).toHaveAttribute('href', '/bookings')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Book more tickets' }))
 
-    expect(onClose).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled()
+  })
+
+  it('announces the booking with a notification as well', async () => {
+    const { user } = renderDialog(bookingSucceeds())
+
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
+
+    expect(await screen.findByText('Your tickets are booked')).toBeInTheDocument()
   })
 
   it("shows the server's reason when booking fails, and asks the page to refresh the event", async () => {
@@ -155,28 +157,53 @@ describe('BookingDialog', () => {
     expect(onEventChanged).not.toHaveBeenCalled()
   })
 
-  it('shows progress and blocks a second booking and closing while the request runs', async () => {
+  it('shows progress and blocks a second booking while the request runs', async () => {
     let finish: (response: Response) => void = () => undefined
     const fetchFn = vi.fn<typeof fetch>(() => new Promise<Response>((resolve) => (finish = resolve)))
-    const { user, onClose } = renderDialog(fetchFn)
+    const { user } = renderDialog(fetchFn)
 
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
 
     const busyButton = await screen.findByRole('button', { name: 'Booking…' })
     expect(busyButton).toBeDisabled()
-    await user.keyboard('{Escape}')
-    expect(onClose).not.toHaveBeenCalled()
     expect(fetchFn).toHaveBeenCalledTimes(1)
 
     finish(jsonResponse(201, confirmedBooking))
     expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument()
   })
 
-  it('can be cancelled before booking', async () => {
-    const { user, onClose } = renderDialog(bookingSucceeds())
+  it('offers no way to book a sold-out event', () => {
+    renderDialog(bookingSucceeds(), { ...rockNight, seatsAvailable: 0 })
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('This event is sold out')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirm booking' })).not.toBeInTheDocument()
+  })
 
-    expect(onClose).toHaveBeenCalled()
+  it('offers no way to book an event that has started', () => {
+    renderDialog(bookingSucceeds(), { ...rockNight, dateTime: '2026-06-01T09:00:00.000Z' })
+
+    expect(screen.getByText('This event has already started')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirm booking' })).not.toBeInTheDocument()
+  })
+
+  it('still shows the confirmation when the booking itself sold the event out', async () => {
+    // Like the real page, which reloads the event after a booking.
+    function Page() {
+      const [event, setEvent] = useState({ ...rockNight, seatsAvailable: 2 })
+      return (
+        <BookingPanel
+          event={event}
+          now={NOW}
+          onBooked={() => setEvent({ ...event, seatsAvailable: 0 })}
+          onEventChanged={() => undefined}
+        />
+      )
+    }
+    const { user } = renderWithProviders(<Page />, { user: asha, fetchFn: bookingSucceeds() })
+
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
+
+    expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument()
+    expect(screen.queryByText('This event is sold out')).not.toBeInTheDocument()
   })
 })

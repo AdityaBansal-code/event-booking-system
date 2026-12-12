@@ -4,8 +4,10 @@ import { ApiError } from '../api/client'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '../components/Button'
 import { FormError } from '../components/FormError'
+import { PasswordField } from '../components/PasswordField'
 import { TextField } from '../components/TextField'
 import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { MIN_PASSWORD_LENGTH, isValidEmail } from '../lib/validation'
 
 interface FieldErrors {
@@ -28,6 +30,7 @@ function validate(name: string, email: string, password: string): FieldErrors {
 
 export function RegisterPage() {
   const { register } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -48,6 +51,7 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       await register(name.trim(), email.trim(), password)
+      showToast('Your account is ready')
       navigate('/', { replace: true })
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
@@ -74,19 +78,18 @@ export function RegisterPage() {
           onChange={(event) => setEmail(event.target.value)}
           error={fieldErrors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
         />
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
-      <Link to="/login" className="mt-5 inline-block text-sm font-medium text-accent hover:underline">
+      <Link to="/login" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
         Log in
       </Link>
     </AuthLayout>

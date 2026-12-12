@@ -59,11 +59,20 @@ describe('MyBookingsPage', () => {
     expect(within(cardOf('Jazz Evening')).getByText('Cancelled')).toBeInTheDocument()
   })
 
+  it('shows when each booking was made and links to its event', async () => {
+    renderBookings(() => jsonResponse(200, [upcoming]))
+
+    const card = await screen.findByRole('listitem', { name: 'Rock Night' })
+
+    expect(within(card).getByText('Booked Mon, 1 Jun 2026')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Rock Night' })).toHaveAttribute('href', '/events/e1')
+  })
+
   it('says so when there are no bookings, with a link to the events', async () => {
     renderBookings(() => jsonResponse(200, []))
 
     expect(await screen.findByText('No bookings yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/events')
   })
 
   it('offers Cancel only on confirmed bookings whose event has not started', async () => {
@@ -121,6 +130,15 @@ describe('MyBookingsPage', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(await within(cardOf('Rock Night')).findByText('Cancelled')).toBeInTheDocument()
       expect(within(cardOf('Rock Night')).queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
+    })
+
+    it('confirms the cancellation with a notification', async () => {
+      const { user } = renderBookings(respondWith(() => jsonResponse(200, { ...upcoming, status: 'CANCELLED' })))
+      await user.click(await screen.findByRole('button', { name: 'Cancel booking' }))
+
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel booking' }))
+
+      expect(await screen.findByText('Your booking was cancelled')).toBeInTheDocument()
     })
 
     it('keeps the dialog open and shows the reason when the server refuses', async () => {

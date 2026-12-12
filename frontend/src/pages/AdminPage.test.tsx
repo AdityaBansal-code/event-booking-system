@@ -93,6 +93,7 @@ describe('AdminPage', () => {
 
       expect(await screen.findByRole('listitem', { name: 'Rock Night' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(await screen.findByText('Event created')).toBeInTheDocument()
       expect(writes(fetchFn)).toEqual([
         {
           url: '/api/events',
@@ -166,7 +167,8 @@ describe('AdminPage', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(writes(fetchFn)).toEqual([{ url: '/api/events/e1', method: 'PUT', body: { ticketPrice: 650 } }])
-      expect(fetchFn.mock.calls.filter(([url, init]) => String(url) === '/api/events' && (init?.method ?? 'GET') === 'GET')).toHaveLength(2)
+      expect(await screen.findByText('Changes saved')).toBeInTheDocument()
+      expect(fetchFn.mock.calls.filter(([url, init]) => String(url).startsWith('/api/events?') && (init?.method ?? 'GET') === 'GET')).toHaveLength(2)
     })
 
     it('shows the reason when the server refuses the change', async () => {
@@ -199,6 +201,7 @@ describe('AdminPage', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(writes(fetchFn)).toEqual([{ url: '/api/events/e1/add-seats', method: 'POST', body: { seats: 50 } }])
+      expect(await screen.findByText('Seats added')).toBeInTheDocument()
     })
 
     it.each(['', '0', '2.5', '-3'])('refuses "%s" without asking the server', async (typed) => {
@@ -243,6 +246,7 @@ describe('AdminPage', () => {
 
       expect(await screen.findByText('No upcoming events')).toBeInTheDocument()
       expect(writes(fetchFn)).toEqual([{ url: '/api/events/e1', method: 'DELETE', body: undefined }])
+      expect(await screen.findByText('Event deleted')).toBeInTheDocument()
     })
 
     it('shows the reason when the event has confirmed bookings', async () => {

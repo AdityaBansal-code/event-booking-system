@@ -48,16 +48,7 @@ describe('EventsPage', () => {
 
     await screen.findByRole('heading', { name: 'Rock Night' })
 
-    expect(String(fetchFn.mock.calls[0][0])).toBe('/api/events')
-  })
-
-  it('lets people book events with seats left and blocks sold-out ones', async () => {
-    renderEvents(() => jsonResponse(200, [rockNight, jazzEvening]))
-
-    await screen.findByRole('heading', { name: 'Rock Night' })
-
-    expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled()
+    expect(String(fetchFn.mock.calls[0][0])).toBe('/api/events?page=1&pageSize=12')
   })
 
   it('says so when there are no upcoming events at all', async () => {
@@ -94,7 +85,7 @@ describe('EventsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jazz Evening' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Rock Night' })).not.toBeInTheDocument()
-    expect(searchCalls(fetchFn)).toEqual(['/api/events/search?name=jazz'])
+    expect(searchCalls(fetchFn)).toEqual(['/api/events/search?name=jazz&page=1&pageSize=12'])
   })
 
   it('says nothing matched, and clears the filters on request to show everything again', async () => {
@@ -127,95 +118,41 @@ describe('EventsPage', () => {
   })
 })
 
-describe('EventsPage booking', () => {
-  const confirmedBooking = {
-    id: 'b1',
-    userId: 'u1',
-    eventId: 'e1',
-    tickets: 3,
-    unitPrice: 499.5,
-    totalPrice: 1498.5,
-    status: 'CONFIRMED',
-    bookedAt: '2026-06-01T10:00:00.000Z',
-    cancelledAt: null,
+describe('EventsPage starting filters from the address', () => {
+  function renderAt(route: string, respond: Respond) {
+    const fetchFn = vi.fn<typeof fetch>(async (input) => respond(String(input)))
+    return { fetchFn, ...renderWithProviders(<EventsPage />, { user: asha, fetchFn, route }) }
   }
 
-  it('opens the booking dialog for the chosen event', async () => {
-    const { user } = renderEvents(() => jsonResponse(200, [rockNight, jazzEvening]))
+  it('starts with the name from the address, filled in and applied', async () => {
+    const { fetchFn } = renderAt('/events?name=jazz', () => jsonResponse(200, [jazzEvening]))
+
+    expect(await screen.findByRole('heading', { name: 'Jazz Evening' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Event name')).toHaveValue('jazz')
+    expect(String(fetchFn.mock.calls[0][0])).toBe('/api/events/search?name=jazz&page=1&pageSize=12')
+  })
+
+  it('starts with the category from the address', async () => {
+    const { fetchFn } = renderAt('/events?category=SPORTS', () => jsonResponse(200, [rockNight]))
+
     await screen.findByRole('heading', { name: 'Rock Night' })
 
-    await user.click(screen.getByRole('button', { name: 'Book' }))
-
-    const dialog = screen.getByRole('dialog', { name: 'Book tickets' })
-    expect(dialog).toHaveTextContent('Rock Night')
+    expect(screen.getByLabelText('Category')).toHaveValue('SPORTS')
+    expect(String(fetchFn.mock.calls[0][0])).toBe('/api/events/search?category=SPORTS&page=1&pageSize=12')
   })
 
-  it('refreshes the seats shown after a booking is made', async () => {
-    let seatsLeft = 120
-    const { user } = renderEvents((url) =>
-      url === '/api/events/e1/book'
-        ? ((seatsLeft = 117), jsonResponse(201, confirmedBooking))
-        : jsonResponse(200, [{ ...rockNight, seatsAvailable: seatsLeft }]),
-    )
-    await screen.findByText('120 left')
+  it('ignores a category in the address that does not exist', async () => {
+    const { fetchFn } = renderAt('/events?category=NONSENSE', () => jsonResponse(200, [rockNight]))
 
-    await user.click(screen.getByRole('button', { name: 'Book' }))
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
-    await screen.findByRole('heading', { name: 'Booking confirmed' })
-
-    expect(await screen.findByText('117 left')).toBeInTheDocument()
-  })
-
-  it('returns to the events and the Book button after the confirmation is closed', async () => {
-    const { user } = renderEvents((url) =>
-      url === '/api/events/e1/book' ? jsonResponse(201, confirmedBooking) : jsonResponse(200, [rockNight]),
-    )
     await screen.findByRole('heading', { name: 'Rock Night' })
-    await user.click(screen.getByRole('button', { name: 'Book' }))
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
-    await screen.findByRole('heading', { name: 'Booking confirmed' })
 
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Book' })).toHaveFocus()
+    expect(String(fetchFn.mock.calls[0][0])).toBe('/api/events?page=1&pageSize=12')
   })
 
-  it('updates the dialog with the real seat count when the event sold out while it was open', async () => {
-    let seatsLeft = 120
-    const { user } = renderEvents((url) => {
-      if (url === '/api/events/e1/book') {
-        seatsLeft = 1
-        return errorResponse(400, 'TICKETS_EXCEED_AVAILABLE', 'Only 1 seat is available')
-      }
-      return jsonResponse(200, [{ ...rockNight, seatsAvailable: seatsLeft }])
-    })
-    await screen.findByText('120 left')
-    await user.click(screen.getByRole('button', { name: 'Book' }))
-    await user.clear(screen.getByLabelText('Tickets'))
-    await user.type(screen.getByLabelText('Tickets'), '5')
+  it('links every event to its own page', async () => {
+    renderEvents(() => jsonResponse(200, [rockNight, jazzEvening]))
 
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Only 1 seat is available')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'More tickets' })).toBeDisabled())
-    expect(screen.getByText('Only 1 seat is left')).toBeInTheDocument()
-  })
-
-  it('closes the dialog on its own if the event disappears from the list', async () => {
-    let listed = true
-    const { user } = renderEvents((url) => {
-      if (url === '/api/events/e1/book') {
-        listed = false
-        return errorResponse(404, 'NOT_FOUND', 'Event not found')
-      }
-      return jsonResponse(200, listed ? [rockNight] : [])
-    })
-    await screen.findByRole('heading', { name: 'Rock Night' })
-    await user.click(screen.getByRole('button', { name: 'Book' }))
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('No upcoming events')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Rock Night' })).toHaveAttribute('href', '/events/e1')
+    expect(screen.getByRole('link', { name: 'Jazz Evening' })).toHaveAttribute('href', '/events/e2')
   })
 })
