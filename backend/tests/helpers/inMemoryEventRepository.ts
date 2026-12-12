@@ -3,6 +3,7 @@ import {
   Event,
   EventChanges,
   EventRepository,
+  EventPage,
   EventSearchCriteria,
   NewEvent,
 } from '../../src/modules/events/event.repository';
@@ -13,6 +14,8 @@ export class InMemoryEventRepository implements EventRepository {
   /** Ids of events that a test has declared to have confirmed bookings. */
   readonly eventIdsWithConfirmedBookings = new Set<string>();
   lastSearchCriteria?: EventSearchCriteria;
+  /** Overrides the total a search reports, to test that the service passes it on. */
+  nextTotal?: number;
 
   async findByCode(eventCode: string): Promise<Event | null> {
     return this.events.find((event) => event.eventCode === eventCode) ?? null;
@@ -49,8 +52,8 @@ export class InMemoryEventRepository implements EventRepository {
   }
 
   // Only records what the service asked for; real filtering is covered by the integration tests.
-  async search(criteria: EventSearchCriteria): Promise<Event[]> {
+  async search(criteria: EventSearchCriteria): Promise<EventPage> {
     this.lastSearchCriteria = criteria;
-    return [...this.events];
+    return { events: [...this.events], total: this.nextTotal ?? this.events.length };
   }
 }

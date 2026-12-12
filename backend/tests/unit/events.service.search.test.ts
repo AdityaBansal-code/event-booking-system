@@ -1,4 +1,4 @@
-import { ValidationError } from '../../src/errors/appError';
+import { NotFoundError, ValidationError } from '../../src/errors/appError';
 import { EventService } from '../../src/modules/events/event.service';
 import { InMemoryEventRepository } from '../helpers/inMemoryEventRepository';
 
@@ -34,7 +34,32 @@ describe('EventService.findUpcoming', () => {
 
     await expect(
       service.findUpcoming({ from: sameDay, to: sameDay, minPrice: 20, maxPrice: 20 }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ events: [], total: 0 });
+  });
+
+  it('asks for the first page of 20 when no paging is given', async () => {
+    const { events, service } = createService();
+
+    await service.findUpcoming();
+
+    expect(events.lastSearchCriteria).toMatchObject({ page: 1, pageSize: 20 });
+  });
+
+  it('passes the requested page through to the repository', async () => {
+    const { events, service } = createService();
+
+    await service.findUpcoming({}, { page: 3, pageSize: 50 });
+
+    expect(events.lastSearchCriteria).toMatchObject({ page: 3, pageSize: 50 });
+  });
+
+  it('returns the events and the total from the repository', async () => {
+    const { events, service } = createService();
+    events.nextTotal = 120;
+
+    const result = await service.findUpcoming();
+
+    expect(result.total).toBe(120);
   });
 
   it('rejects a date range whose start is after its end', async () => {
@@ -54,5 +79,28 @@ describe('EventService.findUpcoming', () => {
     const attempt = service.findUpcoming({ minPrice: 100, maxPrice: 50 });
 
     await expect(attempt).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('EventService.getById', () => {
+  it('returns the event', async () => {
+    const { events, service } = createService();
+    const created = await events.create({
+      eventCode: 'ROCK-1',
+      name: 'Rock Night',
+      venue: 'City Arena',
+      category: 'CONCERT',
+      dateTime: new Date('2026-09-01T18:00:00Z'),
+      ticketPrice: 500,
+      seatsAvailable: 10,
+    });
+
+    await expect(service.getById(created.id)).resolves.toEqual(created);
+  });
+
+  it('throws NotFoundError for an unknown id', async () => {
+    const { service } = createService();
+
+    await expect(service.getById('missing')).rejects.toBeInstanceOf(NotFoundError);
   });
 });
