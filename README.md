@@ -4,7 +4,7 @@ A full-stack app for browsing events and booking tickets. Users register, search
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Tests:** 228 backend (Jest, Supertest, real Postgres) and 172 frontend (Vitest, React Testing Library). Coverage: backend 98.5% statements, frontend 94.9%. Reports are in [`docs/test-report/`](docs/test-report).
+- **Tests:** 228 backend (Jest, Supertest, real Postgres) and 172 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 94.9%. Reports are in [`docs/test-report/`](docs/test-report).
 
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 
@@ -24,17 +24,18 @@ Requirements: Node.js 24, Docker (for Postgres).
 cd backend
 npm install
 docker compose up -d                 # Postgres 17 on localhost:5433
+docker compose exec test-db psql -U events -d events_test -c "CREATE DATABASE events_dev"
 cp .env.example .env                 # then edit, see below
 npx prisma migrate deploy
 npx prisma db seed                   # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run dev                          # http://localhost:3000
 ```
 
-For a local run, `.env` can point at the Docker database:
+For a local run, `.env` can point at a separate database in the same Docker container (never `events_test`, which the tests empty). The container keeps data in memory, so a restart wipes it: run `migrate deploy` and `db seed` again.
 
 ```
-DATABASE_URL=postgresql://events:events@localhost:5433/events_test
-DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_test
+DATABASE_URL=postgresql://events:events@localhost:5433/events_dev
+DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_dev
 JWT_SECRET=any-long-random-string
 JWT_EXPIRES_IN=1h
 PORT=3000
@@ -62,10 +63,11 @@ Register an account in the UI to book tickets. Log in with the seeded admin to s
 cd backend
 cp .env.test.example .env.test       # points at the Docker database
 docker compose up -d
-# create the tables in the test database (bash; values already set win over .env)
-DATABASE_URL=postgresql://events:events@localhost:5433/events_test \
-DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_test \
-npx prisma migrate deploy
+# create the tables in the test database (values already set win over .env)
+# bash:
+DATABASE_URL=postgresql://events:events@localhost:5433/events_test DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_test npx prisma migrate deploy
+# PowerShell:
+$env:DATABASE_URL="postgresql://events:events@localhost:5433/events_test"; $env:DATABASE_URL_UNPOOLED=$env:DATABASE_URL; npx prisma migrate deploy
 npm test                             # npm run test:coverage for coverage
 
 cd ../frontend

@@ -16,4 +16,4 @@ Running log of what AI did per step, used to write the README "My AI Usage" sect
 | Booking dialog | Accessible `Modal`, quantity validation, live total, race handling. Browser check found native number spinners next to the custom buttons. | Chose to verify in a real browser |
 | My bookings and cancel | List, status badges, cancel confirmation dialog. Verified end to end, with the database checked afterwards. | Approved the confirmation step |
 | Admin UI | Event form (create and edit), add seats, delete confirmation, admin-only route | Approved scope |
-| Delivery | README, coverage reports, screenshots, CI workflow | Reviews and edits the README "My AI Usage" in their own words before submitting |
+| Delivery | README, coverage reports, screenshots, CI workflow; a code review pass fixed the README setup steps, the build output path and CI permissions | Rewrites the README "My AI Usage" section in their own words |
