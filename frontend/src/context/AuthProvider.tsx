@@ -44,7 +44,7 @@ export function AuthProvider({ children, fetchFn }: AuthProviderProps) {
 
   // Rebuilt when the token changes, so the client always sends the current session's token.
   const api = useMemo(
-    () => createApiClient({ getToken: () => token, onUnauthorized: logout, fetchFn }),
+    () => createApiClient({ baseUrl: import.meta.env.VITE_API_URL, getToken: () => token, onUnauthorized: logout, fetchFn }),
     [token, logout, fetchFn],
   )
 

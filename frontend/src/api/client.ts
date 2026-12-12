@@ -16,6 +16,8 @@ export interface ApiClientOptions {
   /** Called when the server rejects a token we sent, meaning the session has expired. */
   onUnauthorized: () => void
   fetchFn?: typeof fetch
+  /** Where the API lives. Empty (the default) means the same address as the page, as in development. */
+  baseUrl?: string
 }
 
 export interface RequestOptions {
@@ -40,11 +42,18 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export function createApiClient({
+  baseUrl = '',
   getToken,
   onUnauthorized,
   fetchFn = (input, init) => fetch(input, init),
 }: ApiClientOptions) {
-  async function request<T = unknown>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+  const apiOrigin = baseUrl.replace(/\/+$/, '')
+
+  /** Like request, but also hands back the response headers, for endpoints that report extra facts in them. */
+  async function requestWithHeaders<T = unknown>(
+    path: string,
+    { method = 'GET', body }: RequestOptions = {},
+  ): Promise<{ data: T; headers: Headers }> {
     const token = getToken()
     const headers: Record<string, string> = {}
     if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -52,7 +61,7 @@ export function createApiClient({
 
     let response: Response
     try {
-      response = await fetchFn(path, {
+      response = await fetchFn(`${apiOrigin}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -62,7 +71,8 @@ export function createApiClient({
     }
 
     if (response.ok) {
-      return (response.status === 204 ? undefined : await response.json()) as T
+      const data = (response.status === 204 ? undefined : await response.json()) as T
+      return { data, headers: response.headers }
     }
 
     // A 401 with no token is just a failed login, not an expired session.
@@ -70,7 +80,11 @@ export function createApiClient({
     throw await toApiError(response)
   }
 
-  return { request }
+  async function request<T = unknown>(path: string, options?: RequestOptions): Promise<T> {
+    return (await requestWithHeaders<T>(path, options)).data
+  }
+
+  return { request, requestWithHeaders }
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>

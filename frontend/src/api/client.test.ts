@@ -34,6 +34,19 @@ describe('api client', () => {
     await expect(client.request('/api/events')).resolves.toEqual([{ id: '1' }])
   })
 
+  it('can return the response headers alongside the data', async () => {
+    const response = new Response(JSON.stringify([{ id: '1' }]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
+    })
+    const { client } = setup({ response })
+
+    const result = await client.requestWithHeaders('/api/events')
+
+    expect(result.data).toEqual([{ id: '1' }])
+    expect(result.headers.get('x-total-count')).toBe('42')
+  })
+
   it('sends the body as JSON with the matching method and content type', async () => {
     const { client, fetchFn } = setup({ response: jsonResponse(201, { id: 'new' }) })
 
@@ -138,5 +151,21 @@ describe('api client', () => {
       code: 'UNKNOWN_ERROR',
       message: 'Something went wrong. Please try again.',
     })
+  })
+})
+
+describe('api client base address', () => {
+  it('sends requests to the configured server when the frontend is hosted separately from the API', async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => jsonResponse(200, {}))
+    const client = createApiClient({
+      baseUrl: 'https://api.example.com/',
+      fetchFn,
+      getToken: () => null,
+      onUnauthorized: vi.fn(),
+    })
+
+    await client.request('/api/events')
+
+    expect(fetchFn.mock.calls[0][0]).toBe('https://api.example.com/api/events')
   })
 })

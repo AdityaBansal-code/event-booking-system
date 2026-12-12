@@ -18,8 +18,11 @@ export function hasActiveFilters(filters: EventFilters): boolean {
   return Object.values(filters).some((value) => typeof value === 'string' && value.trim() !== '')
 }
 
+/** Events shown per page. A multiple of 2, 3 and 4 so the card grid has no ragged last row. */
+export const EVENTS_PAGE_SIZE = 12
+
 /** The plain list when nothing is filtered, otherwise the search endpoint with only the filled filters. */
-export function buildEventsPath(filters: EventFilters): string {
+export function buildEventsPath(filters: EventFilters, page = 1): string {
   const params = new URLSearchParams()
 
   const addText = (key: string, value?: string) => {
@@ -35,12 +38,32 @@ export function buildEventsPath(filters: EventFilters): string {
   addText('minPrice', filters.minPrice)
   addText('maxPrice', filters.maxPrice)
 
-  const query = params.toString()
-  return query ? `/api/events/search?${query}` : '/api/events'
+  const isFiltered = params.size > 0
+  params.set('page', String(page))
+  params.set('pageSize', String(EVENTS_PAGE_SIZE))
+
+  return `${isFiltered ? '/api/events/search' : '/api/events'}?${params}`
 }
 
-export function listEvents(api: Pick<ApiClient, 'request'>, filters: EventFilters): Promise<EventDetails[]> {
-  return api.request<EventDetails[]>(buildEventsPath(filters))
+/** One page of events, and how many events match in total across all pages. */
+export interface EventsPage {
+  events: EventDetails[]
+  total: number
+}
+
+export async function listEvents(
+  api: Pick<ApiClient, 'requestWithHeaders'>,
+  filters: EventFilters,
+  page = 1,
+): Promise<EventsPage> {
+  const { data, headers } = await api.requestWithHeaders<EventDetails[]>(buildEventsPath(filters, page))
+  const reportedTotal = Number(headers.get('X-Total-Count'))
+
+  return { events: data, total: Number.isInteger(reportedTotal) && headers.has('X-Total-Count') ? reportedTotal : data.length }
+}
+
+export function getEvent(api: Pick<ApiClient, 'request'>, id: string): Promise<EventDetails> {
+  return api.request<EventDetails>(`/api/events/${encodeURIComponent(id)}`)
 }
 
 /** What an admin supplies to create an event. */

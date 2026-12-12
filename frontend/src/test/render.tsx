@@ -5,6 +5,7 @@ import { MemoryRouter, type InitialEntry } from 'react-router-dom'
 import type { User } from '../api/types'
 import { AuthProvider } from '../context/AuthProvider'
 import { SESSION_STORAGE_KEY } from '../context/authState'
+import { ToastProvider } from '../context/ToastProvider'
 
 export const asha: User = { id: 'u1', name: 'Asha Rao', email: 'asha@example.com', role: 'USER' }
 export const admin: User = { id: 'a1', name: 'Administrator', email: 'admin@eventbooking.com', role: 'ADMIN' }
@@ -33,7 +34,9 @@ export function renderWithProviders(ui: ReactElement, { route = '/', user, fetch
     user: userEvent.setup(),
     ...render(
       <MemoryRouter initialEntries={[route]}>
-        <AuthProvider fetchFn={fetchFn}>{ui}</AuthProvider>
+        <AuthProvider fetchFn={fetchFn}>
+          <ToastProvider>{ui}</ToastProvider>
+        </AuthProvider>
       </MemoryRouter>,
     ),
   }
