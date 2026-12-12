@@ -42,3 +42,35 @@ export function buildEventsPath(filters: EventFilters): string {
 export function listEvents(api: Pick<ApiClient, 'request'>, filters: EventFilters): Promise<EventDetails[]> {
   return api.request<EventDetails[]>(buildEventsPath(filters))
 }
+
+/** What an admin supplies to create an event. */
+export interface EventInput {
+  eventCode: string
+  name: string
+  venue: string
+  category: EventCategory
+  dateTime: string
+  ticketPrice: number
+  seatsAvailable: number
+}
+
+/** Seats are not editable here: they change only through add-seats, bookings and cancellations. */
+export type EventChanges = Partial<Omit<EventInput, 'seatsAvailable'>>
+
+type Api = Pick<ApiClient, 'request'>
+
+export function createEvent(api: Api, input: EventInput): Promise<EventDetails> {
+  return api.request<EventDetails>('/api/events', { method: 'POST', body: input })
+}
+
+export function updateEvent(api: Api, id: string, changes: EventChanges): Promise<EventDetails> {
+  return api.request<EventDetails>(`/api/events/${id}`, { method: 'PUT', body: changes })
+}
+
+export function deleteEvent(api: Api, id: string): Promise<void> {
+  return api.request<void>(`/api/events/${id}`, { method: 'DELETE' })
+}
+
+export function addSeats(api: Api, id: string, seats: number): Promise<EventDetails> {
+  return api.request<EventDetails>(`/api/events/${id}/add-seats`, { method: 'POST', body: { seats } })
+}

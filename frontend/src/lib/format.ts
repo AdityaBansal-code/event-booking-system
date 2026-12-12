@@ -45,3 +45,16 @@ export function dayEndIso(date: string): string {
 export function totalPrice(unitPrice: number, quantity: number): number {
   return (Math.round(unitPrice * 100) * quantity) / 100
 }
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** The value a datetime-local field expects: the instant in the visitor's own time zone. */
+export function isoToLocalInput(iso: string): string {
+  const date = new Date(iso)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** What the visitor typed is their local time; the server stores UTC. */
+export function localInputToIso(value: string): string {
+  return new Date(value).toISOString()
+}

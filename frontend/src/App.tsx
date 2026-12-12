@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
+import { AdminPage } from './pages/AdminPage'
 import { EventsPage } from './pages/EventsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
@@ -17,6 +18,11 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<EventsPage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
+        </Route>
+      </Route>
+      <Route element={<ProtectedRoute requireAdmin />}>
+        <Route element={<AppLayout />}>
+          <Route path="admin" element={<AdminPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
