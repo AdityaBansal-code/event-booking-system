@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EVENTS_PAGE_SIZE, type EventFilters } from '../api/events'
+import { EVENTS_PAGE_SIZE, hasActiveFilters, type EventFilters } from '../api/events'
 import type { EventDetails } from '../api/types'
 import { AddSeatsDialog } from '../components/AddSeatsDialog'
 import { Button } from '../components/Button'
@@ -8,18 +8,21 @@ import { Container } from '../components/Container'
 import { DeleteEventDialog } from '../components/DeleteEventDialog'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorPanel } from '../components/ErrorPanel'
+import { EventFiltersForm } from '../components/EventFiltersForm'
 import { EventFormDialog } from '../components/EventFormDialog'
 import { PageHeader } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
 import { PosterImage } from '../components/PosterImage'
+import { SummaryStrip } from '../components/SummaryStrip'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { useEventSummary } from '../hooks/useEventSummary'
 import { usePagedEvents } from '../hooks/usePagedEvents'
 import { formatEventDay, formatEventTime, formatPrice } from '../lib/format'
 import { posterFor } from '../lib/poster'
 
-// A module-level constant, so the hook sees the same filters on every render.
-const NO_FILTERS: EventFilters = {}
+const SEARCH_PAUSE_MS = 300
 
 type Dialog =
   | { kind: 'create' }
@@ -39,7 +42,12 @@ function LoadingSkeleton() {
 export function AdminPage() {
   const { api } = useAuth()
   const { showToast } = useToast()
-  const { status, events, total, error, retry, page, setPage } = usePagedEvents(api, NO_FILTERS)
+  const [filters, setFilters] = useState<EventFilters>({})
+  // The fields update on every keystroke; the server is only asked once typing pauses.
+  const searchedFilters = useDebouncedValue(filters, SEARCH_PAUSE_MS)
+  const { status, events, total, error, retry, page, setPage } = usePagedEvents(api, searchedFilters)
+  const { summary, reload: reloadSummary } = useEventSummary(api)
+  const filtered = hasActiveFilters(searchedFilters)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   // Only the id is kept, so a dialog always shows the freshest copy of the event.
   const target: EventDetails | undefined =
@@ -50,6 +58,7 @@ export function AdminPage() {
     setDialog(null)
     showToast(message)
     retry()
+    reloadSummary()
   }
 
   return (
@@ -58,11 +67,23 @@ export function AdminPage() {
         <Button onClick={() => setDialog({ kind: 'create' })}>New event</Button>
       </PageHeader>
 
+      <SummaryStrip summary={summary} />
+
+      <EventFiltersForm value={filters} onChange={setFilters} />
+
       {status === 'error' && <ErrorPanel message={error} onRetry={retry} />}
 
       {status === 'loading' && events.length === 0 && <LoadingSkeleton />}
 
-      {status === 'success' && events.length === 0 && <EmptyState title="No upcoming events" />}
+      {status === 'success' && events.length === 0 && (
+        <EmptyState title={filtered ? 'No events match your filters' : 'No upcoming events'}>
+          {filtered && (
+            <Button variant="secondary" onClick={() => setFilters({})}>
+              Clear filters
+            </Button>
+          )}
+        </EmptyState>
+      )}
 
       {events.length > 0 && (
         <ul className="flex flex-col gap-3">

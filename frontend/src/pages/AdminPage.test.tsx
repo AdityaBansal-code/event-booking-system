@@ -18,8 +18,12 @@ const jazzEvening: EventDetails = { ...rockNight, id: 'e2', eventCode: 'JAZZ-1',
 
 type Respond = (_url: string, init?: RequestInit) => Response | Promise<Response>
 
+const SUMMARY = { upcomingEvents: 33, seatsAvailable: 12480, almostFull: 3, soldOut: 1 }
+
 function renderAdmin(respond: Respond) {
-  const fetchFn = vi.fn<typeof fetch>(async (input, init) => respond(String(input), init))
+  const fetchFn = vi.fn<typeof fetch>(async (input, init) =>
+    String(input) === '/api/events/summary' ? jsonResponse(200, SUMMARY) : respond(String(input), init),
+  )
   return { fetchFn, ...renderWithProviders(<AdminPage />, { user: admin, fetchFn }) }
 }
 
@@ -31,6 +35,55 @@ const writes = (fetchFn: ReturnType<typeof renderAdmin>['fetchFn']) =>
 
 const listOf = (events: EventDetails[]) => (_url: string, init?: RequestInit) =>
   !init?.method || init.method === 'GET' ? jsonResponse(200, events) : jsonResponse(200, events[0])
+
+const summaryCalls = (fetchFn: ReturnType<typeof renderAdmin>['fetchFn']) =>
+  fetchFn.mock.calls.filter(([url]) => String(url) === '/api/events/summary')
+
+describe('AdminPage overview and search', () => {
+  it('shows the overview figures above the list', async () => {
+    renderAdmin(listOf([rockNight]))
+
+    const overview = within(await screen.findByRole('group', { name: 'Overview' }))
+    expect(await overview.findByText('12,480')).toBeInTheDocument()
+    expect(overview.getByText('Sold out').nextSibling).toHaveTextContent('1')
+  })
+
+  it('refreshes the overview after the list changes', async () => {
+    const { user, fetchFn } = renderAdmin(listOf([rockNight]))
+    await screen.findByRole('listitem', { name: 'Rock Night' })
+    await user.click(screen.getByRole('button', { name: 'Delete Rock Night' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete event' }))
+
+    await waitFor(() => expect(summaryCalls(fetchFn)).toHaveLength(2))
+  })
+
+  it('searches the events by name', async () => {
+    const { user, fetchFn } = renderAdmin((url) =>
+      url.includes('/search') ? jsonResponse(200, [jazzEvening]) : jsonResponse(200, [rockNight, jazzEvening]),
+    )
+    await screen.findByRole('listitem', { name: 'Rock Night' })
+
+    await user.type(screen.getByLabelText('Event name'), 'jazz')
+
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Rock Night' })).not.toBeInTheDocument())
+    expect(screen.getByRole('listitem', { name: 'Jazz Evening' })).toBeInTheDocument()
+    expect(fetchFn.mock.calls.map(([url]) => String(url))).toContain('/api/events/search?name=jazz&page=1&pageSize=12')
+  })
+
+  it('says nothing matched, and clears the search on request', async () => {
+    const { user } = renderAdmin((url) =>
+      url.includes('/search') ? jsonResponse(200, []) : jsonResponse(200, [rockNight]),
+    )
+    await screen.findByRole('listitem', { name: 'Rock Night' })
+
+    await user.type(screen.getByLabelText('Event name'), 'nothing')
+    expect(await screen.findByText('No events match your filters')).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+
+    expect(await screen.findByRole('listitem', { name: 'Rock Night' })).toBeInTheDocument()
+  })
+})
 
 describe('AdminPage', () => {
   it('shows a loading indicator and then every event with its code, date, price and seats', async () => {

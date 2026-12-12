@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addSeats, buildEventsPath, createEvent, deleteEvent, getEvent, listEvents, updateEvent } from './events'
+import { addSeats, buildEventsPath, createEvent, deleteEvent, getEvent, getEventSummary, listEvents, updateEvent } from './events'
 import type { EventDetails } from './types'
 
 describe('buildEventsPath', () => {
@@ -93,6 +93,18 @@ describe('getEvent', () => {
     await getEvent(api, 'a/b?c')
 
     expect(api.request).toHaveBeenCalledWith('/api/events/a%2Fb%3Fc')
+  })
+})
+
+describe('getEventSummary', () => {
+  it('asks the server for the overview figures', async () => {
+    const summary = { upcomingEvents: 3, seatsAvailable: 90, almostFull: 1, soldOut: 0 }
+    const api = { request: vi.fn().mockResolvedValue(summary) }
+
+    const result = await getEventSummary(api)
+
+    expect(api.request).toHaveBeenCalledWith('/api/events/summary')
+    expect(result).toBe(summary)
   })
 })
 

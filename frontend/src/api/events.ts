@@ -66,6 +66,18 @@ export function getEvent(api: Pick<ApiClient, 'request'>, id: string): Promise<E
   return api.request<EventDetails>(`/api/events/${encodeURIComponent(id)}`)
 }
 
+/** The admin's overview of the events that have not started. */
+export interface EventSummary {
+  upcomingEvents: number
+  seatsAvailable: number
+  almostFull: number
+  soldOut: number
+}
+
+export function getEventSummary(api: Pick<ApiClient, 'request'>): Promise<EventSummary> {
+  return api.request<EventSummary>('/api/events/summary')
+}
+
 /** What an admin supplies to create an event. */
 export interface EventInput {
   eventCode: string
