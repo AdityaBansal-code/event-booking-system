@@ -7,7 +7,8 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
     "dev": "tsx watch src/server.ts",
-    "build": "tsc"
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js"
   },
   "type": "commonjs",
   "dependencies": {
