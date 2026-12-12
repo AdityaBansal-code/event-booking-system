@@ -20,6 +20,6 @@ const eventRepository = new PrismaEventRepository(prisma);
 const eventService = new EventService(eventRepository, systemClock);
 const bookingService = new BookingService(eventRepository, new PrismaBookingRepository(prisma), systemClock);
 
-createApp({ authService, eventService, bookingService, tokens }).listen(env.PORT, () => {
+createApp({ authService, eventService, bookingService, tokens, allowedOrigins: env.CORS_ORIGINS }).listen(env.PORT, () => {
   console.log(`API listening on port ${env.PORT}`);
 });

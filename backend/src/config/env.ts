@@ -5,6 +5,16 @@ const environmentSchema = z.object({
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRES_IN: z.string().min(1).default('1h'),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Browser origins allowed to call the API from another address, e.g. the deployed frontend.
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .filter((origin) => origin !== ''),
+    ),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

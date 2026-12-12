@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import { createAuthenticate } from './middleware/authenticate';
 import { errorHandler } from './middleware/errorHandler';
@@ -15,12 +16,18 @@ export interface AppDependencies {
   eventService: EventService;
   bookingService: BookingService;
   tokens: TokenService;
+  /** Browser origins allowed to call the API. Empty means same-origin only (no CORS headers are sent). */
+  allowedOrigins?: string[];
 }
 
 /** Builds the app from its dependencies, so tests can wire real or fake ones without opening a port. */
 export function createApp(dependencies: AppDependencies) {
   const app = express();
   const authenticate = createAuthenticate(dependencies.tokens);
+
+  if (dependencies.allowedOrigins?.length) {
+    app.use(cors({ origin: dependencies.allowedOrigins, exposedHeaders: ['X-Total-Count'] }));
+  }
 
   app.use(express.json());
 
