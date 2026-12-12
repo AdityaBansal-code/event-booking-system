@@ -47,3 +47,17 @@ describe('loadEnv', () => {
     expect(loadEnv(environment).PORT).toBe(4000);
   });
 });
+
+describe('loadEnv CORS_ORIGINS', () => {
+  const required = { DATABASE_URL: 'postgresql://localhost/events', JWT_SECRET: 'a-secret' };
+
+  it('allows no other origin by default', () => {
+    expect(loadEnv(required).CORS_ORIGINS).toEqual([]);
+  });
+
+  it('reads a comma separated list, ignoring spaces, empty entries and a trailing slash', () => {
+    const config = loadEnv({ ...required, CORS_ORIGINS: ' https://app.example.com/ ,http://localhost:5173,, ' });
+
+    expect(config.CORS_ORIGINS).toEqual(['https://app.example.com', 'http://localhost:5173']);
+  });
+});

@@ -13,11 +13,11 @@ const FAST_HASH_COST = 4;
 export const TEST_JWT_SECRET = 'integration-test-secret';
 
 /** The real app wired to the test database, as the integration tests need it. */
-export function buildTestApp() {
+export function buildTestApp(options: { allowedOrigins?: string[] } = {}) {
   const tokens = new JwtTokenService(TEST_JWT_SECRET, '1h');
   const authService = new AuthService(new PrismaUserRepository(prisma), tokens, FAST_HASH_COST);
   const eventRepository = new PrismaEventRepository(prisma);
   const eventService = new EventService(eventRepository, systemClock);
   const bookingService = new BookingService(eventRepository, new PrismaBookingRepository(prisma), systemClock);
-  return createApp({ authService, eventService, bookingService, tokens });
+  return createApp({ authService, eventService, bookingService, tokens, allowedOrigins: options.allowedOrigins });
 }
