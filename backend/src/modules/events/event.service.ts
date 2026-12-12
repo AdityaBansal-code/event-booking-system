@@ -1,7 +1,15 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../errors/appError';
 import { Clock } from '../../domain/clock';
-import { MAX_SEATS_PER_EVENT } from '../../domain/limits';
-import { Event, EventChanges, EventFilters, EventRepository, NewEvent } from './event.repository';
+import { DEFAULT_PAGE_SIZE, MAX_SEATS_PER_EVENT } from '../../domain/limits';
+import {
+  Event,
+  EventChanges,
+  EventFilters,
+  EventPage,
+  EventRepository,
+  NewEvent,
+  Paging,
+} from './event.repository';
 
 function normaliseEventCode(eventCode: string): string {
   return eventCode.trim().toUpperCase();
@@ -95,7 +103,10 @@ export class EventService {
    * Lists upcoming events, optionally filtered. The plain list and the search endpoint
    * both use this, so an event that has already started never shows up in either.
    */
-  async findUpcoming(filters: EventFilters = {}): Promise<Event[]> {
+  async findUpcoming(
+    filters: EventFilters = {},
+    paging: Paging = { page: 1, pageSize: DEFAULT_PAGE_SIZE },
+  ): Promise<EventPage> {
     if (filters.from && filters.to && filters.from > filters.to) {
       throw new ValidationError('The start date must not be after the end date');
     }
@@ -108,7 +119,12 @@ export class EventService {
       throw new ValidationError('The minimum price must not be above the maximum price');
     }
 
-    return this.events.search({ ...filters, upcomingAfter: this.clock.now() });
+    return this.events.search({ ...filters, ...paging, upcomingAfter: this.clock.now() });
+  }
+
+  /** One event by id. Events that have already started are returned too, so their page can say so. */
+  async getById(id: string): Promise<Event> {
+    return this.getExisting(id);
   }
 
   private async getExisting(id: string): Promise<Event> {

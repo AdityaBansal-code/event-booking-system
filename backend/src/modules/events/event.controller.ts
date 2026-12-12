@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { EventChanges, EventFilters, NewEvent } from './event.repository';
+import { EventChanges, EventFilters, NewEvent, Paging } from './event.repository';
 import { EventService } from './event.service';
 
 interface EventIdParams {
@@ -34,13 +34,23 @@ export class EventController {
     response.sendStatus(204);
   };
 
-  listUpcoming =async (_request: Request, response: Response): Promise<void> => {
-    response.json(await this.eventService.findUpcoming());
+  listUpcoming = async (_request: Request, response: Response): Promise<void> => {
+    await this.respondWithPage(response);
   };
 
   search = async (_request: Request, response: Response): Promise<void> => {
-    const filters: EventFilters = response.locals.query;
-
-    response.json(await this.eventService.findUpcoming(filters));
+    await this.respondWithPage(response);
   };
+
+  getById = async (request: Request<EventIdParams>, response: Response): Promise<void> => {
+    response.json(await this.eventService.getById(request.params.id));
+  };
+
+  /** The body stays a plain array; the count of all matches travels in a header. */
+  private async respondWithPage(response: Response): Promise<void> {
+    const { page, pageSize, ...filters }: EventFilters & Paging = response.locals.query;
+    const { events, total } = await this.eventService.findUpcoming(filters, { page, pageSize });
+
+    response.set('X-Total-Count', String(total)).json(events);
+  }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_MONEY_AMOUNT, MAX_SEATS_PER_EVENT } from '../../domain/limits';
+import { DEFAULT_PAGE_SIZE, MAX_MONEY_AMOUNT, MAX_PAGE_SIZE, MAX_SEATS_PER_EVENT } from '../../domain/limits';
 import { EVENT_CATEGORIES } from './event.repository';
 
 const hasAtMostTwoDecimals = (value: number) => /^\d+(\.\d{1,2})?$/.test(String(value));
@@ -8,7 +8,21 @@ const isoDateTime = z.iso
   .datetime({ offset: true, error: 'Date must be an ISO 8601 date and time' })
   .transform((value) => new Date(value));
 
-export const searchEventsSchema = z.object({
+export const pagingSchema = z.object({
+  page: z.coerce
+    .number({ error: 'page must be a whole number' })
+    .int('page must be a whole number')
+    .min(1, 'page must be at least 1')
+    .default(1),
+  pageSize: z.coerce
+    .number({ error: 'pageSize must be a whole number' })
+    .int('pageSize must be a whole number')
+    .min(1, 'pageSize must be at least 1')
+    .max(MAX_PAGE_SIZE, `pageSize cannot exceed ${MAX_PAGE_SIZE}`)
+    .default(DEFAULT_PAGE_SIZE),
+});
+
+export const searchEventsSchema = pagingSchema.extend({
   name: z.string().trim().min(1).optional(),
   venue: z.string().trim().min(1).optional(),
   category: z.enum(EVENT_CATEGORIES, { error: `Category must be one of ${EVENT_CATEGORIES.join(', ')}` }).optional(),

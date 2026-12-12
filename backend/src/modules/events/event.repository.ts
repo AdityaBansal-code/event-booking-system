@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'OTHER'] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
@@ -30,9 +30,21 @@ export interface EventFilters {
   maxPrice?: number;
 }
 
-export interface EventSearchCriteria extends EventFilters {
+export interface Paging {
+  /** 1-based. */
+  page: number;
+  pageSize: number;
+}
+
+export interface EventSearchCriteria extends EventFilters, Paging {
   /** Only events starting after this moment are returned. */
   upcomingAfter: Date;
+}
+
+/** One page of matches, plus how many events match in total across all pages. */
+export interface EventPage {
+  events: Event[];
+  total: number;
 }
 
 /** The service depends on this interface, so unit tests can swap in a fake. */
@@ -46,8 +58,8 @@ export interface EventRepository {
   hasConfirmedBookings(id: string): Promise<boolean>;
   /** Removes the event together with its cancelled bookings. */
   delete(id: string): Promise<void>;
-  /** Matching events, soonest first. */
-  search(criteria: EventSearchCriteria): Promise<Event[]>;
+  /** One page of the matching events, soonest first. */
+  search(criteria: EventSearchCriteria): Promise<EventPage>;
 }
 
 /**
@@ -106,18 +118,27 @@ export class PrismaEventRepository implements EventRepository {
     ]);
   }
 
-  async search(criteria: EventSearchCriteria): Promise<Event[]> {
-    const rows = await this.prisma.event.findMany({
-      where: {
-        name: criteria.name ? { contains: escapeLikePattern(criteria.name), mode: 'insensitive' } : undefined,
-        venue: criteria.venue ? { contains: escapeLikePattern(criteria.venue), mode: 'insensitive' } : undefined,
-        category: criteria.category,
-        dateTime: { gt: criteria.upcomingAfter, gte: criteria.from, lte: criteria.to },
-        ticketPrice: { gte: criteria.minPrice, lte: criteria.maxPrice },
-      },
-      orderBy: { dateTime: 'asc' },
-    });
-    return rows.map((row) => this.toEvent(row));
+  async search(criteria: EventSearchCriteria): Promise<EventPage> {
+    const where: Prisma.EventWhereInput = {
+      name: criteria.name ? { contains: escapeLikePattern(criteria.name), mode: 'insensitive' } : undefined,
+      venue: criteria.venue ? { contains: escapeLikePattern(criteria.venue), mode: 'insensitive' } : undefined,
+      category: criteria.category,
+      dateTime: { gt: criteria.upcomingAfter, gte: criteria.from, lte: criteria.to },
+      ticketPrice: { gte: criteria.minPrice, lte: criteria.maxPrice },
+    };
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.event.count({ where }),
+      this.prisma.event.findMany({
+        where,
+        // The id breaks ties, so events starting at the same moment never swap pages between requests.
+        orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+        skip: (criteria.page - 1) * criteria.pageSize,
+        take: criteria.pageSize,
+      }),
+    ]);
+
+    return { events: rows.map((row) => this.toEvent(row)), total };
   }
 
   // Prisma returns money as Decimal; the API exposes it as a plain number.
