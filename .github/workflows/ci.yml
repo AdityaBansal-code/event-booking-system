@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: events
+          POSTGRES_PASSWORD: events
+          POSTGRES_DB: events_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U events"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://events:events@localhost:5433/events_test
+      DATABASE_URL_UNPOOLED: postgresql://events:events@localhost:5433/events_test
+      JWT_SECRET: ci-secret
+      JWT_EXPIRES_IN: 1h
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx tsc --noEmit
+      # The tests load .env.test, so give them the same values.
+      - run: printf 'DATABASE_URL=%s\nDATABASE_URL_UNPOOLED=%s\nJWT_SECRET=ci-secret\nJWT_EXPIRES_IN=1h\n' "$DATABASE_URL" "$DATABASE_URL_UNPOOLED" > .env.test
+      - run: npm run test:coverage
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

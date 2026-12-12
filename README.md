@@ -1,0 +1,168 @@
+# Event Ticket Booking System
+
+A full-stack app for browsing events and booking tickets. Users register, search upcoming events, book and cancel tickets. Admins manage events and seats.
+
+- **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
+- **Frontend:** React, Vite, TypeScript, Tailwind CSS
+- **Tests:** 228 backend (Jest, Supertest, real Postgres) and 172 frontend (Vitest, React Testing Library). Coverage: backend 98.5% statements, frontend 94.9%. Reports are in [`docs/test-report/`](docs/test-report).
+
+Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
+
+| Events | Booking |
+|---|---|
+| ![Events](docs/screenshots/events.png) | ![Booking dialog](docs/screenshots/booking-dialog.png) |
+| **My bookings** | **Admin** |
+| ![My bookings](docs/screenshots/my-bookings.png) | ![Admin](docs/screenshots/admin.png) |
+
+## Run it locally
+
+Requirements: Node.js 24, Docker (for Postgres).
+
+### 1. Backend
+
+```bash
+cd backend
+npm install
+docker compose up -d                 # Postgres 17 on localhost:5433
+cp .env.example .env                 # then edit, see below
+npx prisma migrate deploy
+npx prisma db seed                   # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
+npm run dev                          # http://localhost:3000
+```
+
+For a local run, `.env` can point at the Docker database:
+
+```
+DATABASE_URL=postgresql://events:events@localhost:5433/events_test
+DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_test
+JWT_SECRET=any-long-random-string
+JWT_EXPIRES_IN=1h
+PORT=3000
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=choose-a-password
+```
+
+The development database is hosted on Neon (set `DATABASE_URL` to the pooled string and `DATABASE_URL_UNPOOLED` to the direct one). Docker Postgres is used for tests so they are fast and never touch real data.
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev                          # http://localhost:5173
+```
+
+In development Vite forwards `/api` to the backend on port 3000, so there is no CORS setup.
+
+Register an account in the UI to book tickets. Log in with the seeded admin to see the **Admin** tab.
+
+### 3. Tests
+
+```bash
+cd backend
+cp .env.test.example .env.test       # points at the Docker database
+docker compose up -d
+# create the tables in the test database (bash; values already set win over .env)
+DATABASE_URL=postgresql://events:events@localhost:5433/events_test \
+DATABASE_URL_UNPOOLED=postgresql://events:events@localhost:5433/events_test \
+npx prisma migrate deploy
+npm test                             # npm run test:coverage for coverage
+
+cd ../frontend
+npm test                             # npm run test:coverage for coverage
+```
+
+The backend tests empty the tables they use, so `.env.test` must point at a throwaway database. Run them with `--runInBand` (already set in `npm test`): the test files share one database.
+
+## API
+
+Every error has the same shape: `{ "error": { "code": "...", "message": "..." } }`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Register (always role `USER`) |
+| POST | `/api/auth/login` | Public | Log in, returns a JWT |
+| POST | `/api/events` | Admin | Create an event |
+| GET | `/api/events` | Logged in | Upcoming events, soonest first |
+| GET | `/api/events/search` | Logged in | Filter by `name`, `venue`, `category`, `from`/`to`, `minPrice`/`maxPrice` (combined with AND) |
+| PUT | `/api/events/:id` | Admin | Update details (never seats) |
+| DELETE | `/api/events/:id` | Admin | Delete an event |
+| POST | `/api/events/:id/book` | Logged in | Book `{ "tickets": 2 }` |
+| POST | `/api/events/:id/add-seats` | Admin | Add `{ "seats": 50 }` |
+| GET | `/api/bookings/me` | Logged in | Own bookings, newest first |
+| POST | `/api/bookings/:id/cancel` | Owner | Cancel a booking |
+
+Status codes: 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (duplicate event code, already cancelled, event has bookings), 413 body too large, 503 database busy (with `Retry-After`).
+
+## Business rules
+
+- Event codes are unique, creating or updating. Stored upper-case, so `rock-1` and `ROCK-1` collide.
+- Tickets must be a whole number from 1 up to the seats left. A rejected booking never changes the seat count.
+- A booking snapshots the price at booking time (`unitPrice`, `totalPrice`). Later price changes do not alter it.
+- Past events cannot be booked, created, or moved into the past.
+- Only the owner can cancel, only before the event starts, and only once. Cancelling returns the seats.
+- Seats change only through booking, cancelling and add-seats. `PUT` with `seatsAvailable` is rejected, so there is one place where seat accounting happens.
+- An event with confirmed bookings cannot be deleted (409). One with only cancelled bookings can.
+
+## Design decisions and trade-offs
+
+**No overselling, even under load.** Booking is one SQL statement, not application code that reads then writes:
+
+```sql
+WITH reserved AS (
+  UPDATE "Event" SET "seatsAvailable" = "seatsAvailable" - $n
+  WHERE id = $id AND "seatsAvailable" >= $n RETURNING id
+)
+INSERT INTO "Booking" (...) SELECT ... FROM reserved
+```
+
+The conditional `UPDATE` checks and decrements together. A second buyer waits for the row lock, then re-checks against the already reduced value. No seats means the `UPDATE` returns nothing, so no booking row is written; the seat change and the booking succeed or fail together. A `CHECK ("seatsAvailable" >= 0)` constraint in the migration is a last line of defence. Cancelling works the same way (booking status and seat return in one statement). Both lock the booking first, then the event, so they cannot deadlock.
+
+I first built this with an interactive Prisma transaction. Under a simulated flash sale it failed with connection-pool timeouts, so I replaced it with the single statement and mapped pool timeouts to a retryable `503`. The services also check first, so ordinary mistakes get a clear message; the SQL is what makes it safe.
+
+**Layers.** Routes, controllers, services (all business rules), repositories (Prisma). Services depend on repository interfaces, so unit tests use in-memory fakes and integration tests run the real Prisma code against Postgres. This is not an in-memory database: every integration test hits real Postgres.
+
+**Money** is `Decimal(10,2)` in the database and `Prisma.Decimal` in the server, never floats (33.33 x 3 is exactly 99.99). The UI works in whole cents for the live total; the server's number is the one stored and shown after booking.
+
+**Auth.** JWT with the role inside, bcrypt for passwords. Registration can only create `USER`; the one admin is created by the seed script from environment variables, so there is no way to make yourself admin through the API.
+
+**Time.** Dates are stored in UTC and shown in the visitor's time zone. Services take an injected clock so time rules are tested without waiting.
+
+**Frontend.** Search is debounced and ignores stale responses. After a booking, the list reloads so seat counts are current; if the event changed while the dialog was open (sold out, started, deleted), the dialog says so and refreshes. The dialogs share one accessible `Modal` (focus trap, Escape, focus returns to the opener). Light and dark themes follow the system setting.
+
+**Edge cases handled on purpose:** malformed JSON and oversized bodies return JSON errors instead of crashing, unknown routes return a JSON 404, search treats `%` and `_` as plain characters, values beyond database limits are rejected with 400 instead of failing as 500s, and an expired session sends the user to login.
+
+## Known limitations
+
+- The events list and the admin list show **upcoming** events only. An event that has started disappears from both, as the brief's "upcoming" implies, so the admin cannot edit or delete it afterwards.
+- JWTs are stateless: a token stays valid until it expires (1 hour by default) even if the user is deleted. There is no refresh token or logout on the server.
+- No email confirmation, password reset, or payment. Booking is not a purchase.
+- No rate limiting on login.
+- The session token is kept in `localStorage`, which is simple but readable by any script on the page.
+- Not deployed. For a hosted frontend, the backend needs CORS configured for its origin.
+
+## Repository layout
+
+```
+backend/    src/{modules/{auth,events,bookings},middleware,domain,errors,config}  prisma/  tests/{unit,integration,helpers}
+frontend/   src/{pages,components,api,hooks,context,lib,test}
+docs/       ai-usage-notes.md  screenshots/  test-report/
+prompts/    raw AI chat exports, unedited
+PLAN.md     engineering plan, decisions and the behaviour backlog
+```
+
+## My AI Usage
+
+**Tool:** Claude Code (Claude Sonnet 5.5), in the terminal. Used for the whole project; the full chat history is in [`prompts/`](prompts), unedited.
+
+**How I used it.** As a pair programmer, one behaviour at a time. For each behaviour the AI proposed a failing test, we ran it to see it fail for the right reason, then it wrote the minimum code to pass, and I committed. I made every commit myself; the AI never ran `git commit` or `git push`.
+
+**What the AI did:** proposed the plan and trade-offs in `PLAN.md`; wrote tests and implementation in small steps; explained non-obvious code so I could defend it; found bugs by probing edge cases (malformed JSON, oversized bodies, `%` in search, overflow values) and drove the load and concurrency tests; checked the UI in a real browser and caught visual bugs I would have missed (faint input borders, a mis-wrapped phone header, native number spinners next to custom buttons).
+
+**What I did:** made the decisions (stack, hybrid database, admin created by seed, delete rule, UI copy rules), reviewed and approved each test before code was written, pushed back when something felt off (for example, asking whether the seat-availability logic was the best option, which led to the single-statement booking and the flash-sale tests), and ran every commit.
+
+**Where it helped and where I had to correct it.** It was fastest for scaffolding, test-writing and finding edge cases. It was wrong or sloppy in places I caught: the first booking design broke under load, a test run polluted my cloud database until I fixed how the test environment loads, parallel Jest workers made tests truncate each other's data, and some browser-driven checks needed redoing. Each fix is in the history.
+
+**Reflection.** The AI made the test-first loop much faster, but the discipline was mine: nothing was written before a test, and I had to be able to explain each line. The part I trust most is the booking and cancel logic, because it is covered by integration tests against a real database and was stress-tested rather than assumed.
+
+A per-step log is in [`docs/ai-usage-notes.md`](docs/ai-usage-notes.md).
