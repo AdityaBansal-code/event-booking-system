@@ -47,6 +47,16 @@ export interface EventPage {
   total: number;
 }
 
+/** Figures about the events that have not started yet, for the admin's overview. */
+export interface EventSummary {
+  upcomingEvents: number;
+  /** Seats left across all upcoming events. */
+  seatsAvailable: number;
+  /** Events with seats left, but few. */
+  almostFull: number;
+  soldOut: number;
+}
+
 /** The service depends on this interface, so unit tests can swap in a fake. */
 export interface EventRepository {
   findByCode(eventCode: string): Promise<Event | null>;
@@ -58,6 +68,8 @@ export interface EventRepository {
   hasConfirmedBookings(id: string): Promise<boolean>;
   /** Removes the event together with its cancelled bookings. */
   delete(id: string): Promise<void>;
+  /** Counts of the upcoming events; "almost full" means 1 up to this many seats left. */
+  summarizeUpcoming(upcomingAfter: Date, almostFullSeats: number): Promise<EventSummary>;
   /** One page of the matching events, soonest first. */
   search(criteria: EventSearchCriteria): Promise<EventPage>;
 }
@@ -139,6 +151,19 @@ export class PrismaEventRepository implements EventRepository {
     ]);
 
     return { events: rows.map((row) => this.toEvent(row)), total };
+  }
+
+  async summarizeUpcoming(upcomingAfter: Date, almostFullSeats: number): Promise<EventSummary> {
+    const upcoming: Prisma.EventWhereInput = { dateTime: { gt: upcomingAfter } };
+
+    const [upcomingEvents, totals, almostFull, soldOut] = await this.prisma.$transaction([
+      this.prisma.event.count({ where: upcoming }),
+      this.prisma.event.aggregate({ where: upcoming, _sum: { seatsAvailable: true } }),
+      this.prisma.event.count({ where: { ...upcoming, seatsAvailable: { gte: 1, lte: almostFullSeats } } }),
+      this.prisma.event.count({ where: { ...upcoming, seatsAvailable: 0 } }),
+    ]);
+
+    return { upcomingEvents, seatsAvailable: totals._sum.seatsAvailable ?? 0, almostFull, soldOut };
   }
 
   // Prisma returns money as Decimal; the API exposes it as a plain number.

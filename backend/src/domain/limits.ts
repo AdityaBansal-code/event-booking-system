@@ -12,3 +12,6 @@ export const DEFAULT_PAGE_SIZE = 20;
 
 /** Upper bound on a page, so one request cannot ask for the whole table. */
 export const MAX_PAGE_SIZE = 100;
+
+/** An event with this many seats left, or fewer, counts as almost full. */
+export const ALMOST_FULL_SEATS = 10;

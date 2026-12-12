@@ -19,6 +19,7 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
 
   router.get('/', validateQuery(pagingSchema), controller.listUpcoming);
   router.get('/search', validateQuery(searchEventsSchema), controller.search);
+  router.get('/summary', requireAdmin, controller.getSummary);
   router.get('/:id', controller.getById);
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
   router.put('/:id', requireAdmin, validateBody(updateEventSchema), controller.update);

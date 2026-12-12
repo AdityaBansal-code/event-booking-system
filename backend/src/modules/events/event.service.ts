@@ -1,12 +1,13 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../errors/appError';
 import { Clock } from '../../domain/clock';
-import { DEFAULT_PAGE_SIZE, MAX_SEATS_PER_EVENT } from '../../domain/limits';
+import { ALMOST_FULL_SEATS, DEFAULT_PAGE_SIZE, MAX_SEATS_PER_EVENT } from '../../domain/limits';
 import {
   Event,
   EventChanges,
   EventFilters,
   EventPage,
   EventRepository,
+  EventSummary,
   NewEvent,
   Paging,
 } from './event.repository';
@@ -120,6 +121,11 @@ export class EventService {
     }
 
     return this.events.search({ ...filters, ...paging, upcomingAfter: this.clock.now() });
+  }
+
+  /** Counts of the upcoming events, for the admin's overview. */
+  async getSummary(): Promise<EventSummary> {
+    return this.events.summarizeUpcoming(this.clock.now(), ALMOST_FULL_SEATS);
   }
 
   /** One event by id. Events that have already started are returned too, so their page can say so. */

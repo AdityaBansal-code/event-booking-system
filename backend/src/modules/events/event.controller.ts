@@ -42,6 +42,10 @@ export class EventController {
     await this.respondWithPage(response);
   };
 
+  getSummary = async (_request: Request, response: Response): Promise<void> => {
+    response.json(await this.eventService.getSummary());
+  };
+
   getById = async (request: Request<EventIdParams>, response: Response): Promise<void> => {
     response.json(await this.eventService.getById(request.params.id));
   };
