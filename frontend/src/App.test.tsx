@@ -36,4 +36,17 @@ describe('App routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'My bookings' })).toBeInTheDocument()
   })
+
+  it('shows an admin the event management page at /admin', async () => {
+    renderWithProviders(<App />, { route: '/admin', user: admin, fetchFn: noEvents() })
+
+    expect(await screen.findByRole('heading', { name: 'Manage events' })).toBeInTheDocument()
+  })
+
+  it('sends a regular user who opens /admin to the events page', async () => {
+    renderWithProviders(<App />, { route: '/admin', user: asha, fetchFn: noEvents() })
+
+    expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Manage events' })).not.toBeInTheDocument()
+  })
 })

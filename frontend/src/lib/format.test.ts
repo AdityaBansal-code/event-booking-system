@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { dayEndIso, dayStartIso, formatEventDay, formatEventTime, formatPrice, hasStarted, totalPrice } from './format'
+import {
+  dayEndIso,
+  dayStartIso,
+  formatEventDay,
+  formatEventTime,
+  formatPrice,
+  hasStarted,
+  isoToLocalInput,
+  localInputToIso,
+  totalPrice,
+} from './format'
 
 describe('formatPrice', () => {
   it.each([
@@ -58,5 +68,15 @@ describe('totalPrice', () => {
     [1499, 1, 1499],
   ])('%d x %d is exactly %d, with no floating point drift', (price, quantity, expected) => {
     expect(totalPrice(price, quantity)).toBe(expected)
+  })
+})
+
+describe('date and time form fields', () => {
+  it('shows an instant as the visitor\'s local date and time for a datetime-local field', () => {
+    expect(isoToLocalInput('2099-09-01T18:05:00.000Z')).toBe('2099-09-01T18:05')
+  })
+
+  it('turns what was typed into the field back into a UTC instant', () => {
+    expect(localInputToIso('2099-09-01T18:05')).toBe('2099-09-01T18:05:00.000Z')
   })
 })

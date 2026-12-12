@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildEventsPath, listEvents } from './events'
+import { addSeats, buildEventsPath, createEvent, deleteEvent, listEvents, updateEvent } from './events'
 import type { EventDetails } from './types'
 
 describe('buildEventsPath', () => {
@@ -52,5 +52,49 @@ describe('listEvents', () => {
 
     expect(api.request).toHaveBeenCalledWith('/api/events/search?name=rock')
     expect(result).toEqual(events)
+  })
+})
+
+describe('admin event calls', () => {
+  const input = {
+    eventCode: 'ROCK-1',
+    name: 'Rock Night',
+    venue: 'City Arena',
+    category: 'CONCERT' as const,
+    dateTime: '2099-09-01T18:00:00.000Z',
+    ticketPrice: 499.5,
+    seatsAvailable: 120,
+  }
+
+  it('creates an event', async () => {
+    const api = { request: vi.fn().mockResolvedValue({ id: 'e1', ...input }) }
+
+    await createEvent(api, input)
+
+    expect(api.request).toHaveBeenCalledWith('/api/events', { method: 'POST', body: input })
+  })
+
+  it('updates only the changed fields of an event', async () => {
+    const api = { request: vi.fn().mockResolvedValue({}) }
+
+    await updateEvent(api, 'e1', { name: 'Rock Night 2' })
+
+    expect(api.request).toHaveBeenCalledWith('/api/events/e1', { method: 'PUT', body: { name: 'Rock Night 2' } })
+  })
+
+  it('deletes an event', async () => {
+    const api = { request: vi.fn().mockResolvedValue(undefined) }
+
+    await deleteEvent(api, 'e1')
+
+    expect(api.request).toHaveBeenCalledWith('/api/events/e1', { method: 'DELETE' })
+  })
+
+  it('adds seats to an event', async () => {
+    const api = { request: vi.fn().mockResolvedValue({}) }
+
+    await addSeats(api, 'e1', 50)
+
+    expect(api.request).toHaveBeenCalledWith('/api/events/e1/add-seats', { method: 'POST', body: { seats: 50 } })
   })
 })
