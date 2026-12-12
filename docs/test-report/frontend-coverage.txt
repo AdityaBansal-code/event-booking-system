@@ -1,0 +1,46 @@
+
+ RUN  v5.1.2 C:/Users/Aditya Bansal/projects/event-booking-system/frontend
+      Coverage enabled with v8
+
+
+ Test Files  18 passed (18)
+      Tests  172 passed (172)
+   Start at  11:19:14
+   Duration  14.63s (environment 50%, setup 23%, tests 14%, import 7%, transform 4%, worker 2%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   94.85 |    90.79 |   95.37 |   97.24 |                   
+ src/api           |   98.18 |    93.54 |   94.11 |   97.91 |                   
+  client.ts        |   96.29 |    90.47 |      80 |   95.83 | 45                
+ src/components    |   92.91 |    89.74 |   95.52 |   96.38 |                   
+  ...atsDialog.tsx |   86.36 |    69.23 |     100 |   90.47 | 40-41             
+  ...ingDialog.tsx |   95.45 |    89.13 |     100 |     100 | 20,26-65          
+  ...ingDialog.tsx |    92.3 |     62.5 |     100 |     100 | 23-41             
+  ...entDialog.tsx |    92.3 |    66.66 |     100 |     100 | 23-31             
+  ...ltersForm.tsx |   83.33 |      100 |   81.25 |      80 | 29,71,82          
+  ...ormDialog.tsx |   91.04 |       90 |     100 |   98.11 | 70                
+  Modal.tsx        |   94.73 |     87.5 |     100 |   93.93 | 54-55             
+ src/context       |   97.05 |    92.85 |     100 |     100 |                   
+  useAuth.ts       |      75 |       50 |     100 |     100 | 6                 
+ src/hooks         |   96.29 |    82.75 |     100 |     100 |                   
+  useEvents.ts     |      95 |    85.71 |     100 |     100 | 31-32             
+  useMyBookings.ts |   94.73 |    78.57 |     100 |     100 | 23-27             
+ src/lib           |     100 |     87.5 |     100 |     100 |                   
+  navigation.ts    |     100 |    85.71 |     100 |     100 | 9                 
+ src/pages         |   95.23 |    94.84 |   90.47 |   96.42 |                   
+  AdminPage.tsx    |      85 |      100 |   78.57 |   84.21 | 117-122           
+  EventsPage.tsx   |   94.44 |      100 |    87.5 |   94.11 | 61                
+  LoginPage.tsx    |   96.96 |    85.71 |     100 |     100 | 37,49             
+  ...kingsPage.tsx |     100 |    94.44 |     100 |     100 | 85                
+  RegisterPage.tsx |   97.36 |    88.88 |     100 |     100 | 41,53             
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 94.85% ( 516/544 )
+Branches     : 90.79% ( 375/413 )
+Functions    : 95.37% ( 165/173 )
+Lines        : 97.24% ( 459/472 )
+================================================================================

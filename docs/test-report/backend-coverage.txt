@@ -1,0 +1,62 @@
+-------------------------------|---------|----------|---------|---------|-------------------
+File                           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------------------|---------|----------|---------|---------|-------------------
+All files                      |   98.59 |    96.62 |   96.15 |   98.53 |                   
+ src                           |     100 |      100 |     100 |     100 |                   
+  app.ts                       |     100 |      100 |     100 |     100 |                   
+ src/config                    |     100 |      100 |     100 |     100 |                   
+  env.ts                       |     100 |      100 |     100 |     100 |                   
+ src/domain                    |     100 |      100 |     100 |     100 |                   
+  clock.ts                     |     100 |      100 |     100 |     100 |                   
+  limits.ts                    |     100 |      100 |     100 |     100 |                   
+  money.ts                     |     100 |      100 |     100 |     100 |                   
+ src/errors                    |     100 |      100 |     100 |     100 |                   
+  appError.ts                  |     100 |      100 |     100 |     100 |                   
+ src/middleware                |     100 |      100 |     100 |     100 |                   
+  authenticate.ts              |     100 |      100 |     100 |     100 |                   
+  errorHandler.ts              |     100 |      100 |     100 |     100 |                   
+  notFound.ts                  |     100 |      100 |     100 |     100 |                   
+  requireAdmin.ts              |     100 |      100 |     100 |     100 |                   
+  validate.ts                  |     100 |      100 |     100 |     100 |                   
+ src/modules/auth              |     100 |    83.33 |     100 |     100 |                   
+  auth.controller.ts           |     100 |      100 |     100 |     100 |                   
+  auth.routes.ts               |     100 |      100 |     100 |     100 |                   
+  auth.schemas.ts              |     100 |      100 |     100 |     100 |                   
+  auth.service.ts              |     100 |    88.88 |     100 |     100 | 44                
+  seedAdmin.ts                 |     100 |    66.66 |     100 |     100 | 19                
+  token.service.ts             |     100 |      100 |     100 |     100 |                   
+  user.repository.ts           |     100 |      100 |     100 |     100 |                   
+ src/modules/bookings          |    98.9 |    94.44 |     100 |   98.88 |                   
+  booking.controller.ts        |     100 |      100 |     100 |     100 |                   
+  booking.repository.ts        |     100 |      100 |     100 |     100 |                   
+  booking.routes.ts            |     100 |      100 |     100 |     100 |                   
+  booking.schemas.ts           |     100 |      100 |     100 |     100 |                   
+  booking.service.ts           |   97.91 |    93.33 |     100 |   97.91 | 107               
+ src/modules/events            |     100 |      100 |     100 |     100 |                   
+  event.controller.ts          |     100 |      100 |     100 |     100 |                   
+  event.repository.ts          |     100 |      100 |     100 |     100 |                   
+  event.routes.ts              |     100 |      100 |     100 |     100 |                   
+  event.schemas.ts             |     100 |      100 |     100 |     100 |                   
+  event.service.ts             |     100 |      100 |     100 |     100 |                   
+ tests/helpers                 |   94.95 |    96.77 |   87.17 |   94.44 |                   
+  authTokens.ts                |     100 |      100 |     100 |     100 |                   
+  buildTestApp.ts              |     100 |      100 |     100 |     100 |                   
+  database.ts                  |     100 |       75 |     100 |     100 | 6                 
+  factories.ts                 |     100 |      100 |     100 |     100 |                   
+  inMemoryBookingRepository.ts |   86.04 |      100 |   66.66 |   84.61 | 83-90             
+  inMemoryEventRepository.ts   |     100 |      100 |     100 |     100 |                   
+  inMemoryUserRepository.ts    |     100 |      100 |     100 |     100 |                   
+-------------------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 98.59% ( 491/498 )
+Branches     : 96.62% ( 143/148 )
+Functions    : 96.15% ( 125/130 )
+Lines        : 98.53% ( 471/478 )
+================================================================================
+
+Test Suites: 30 passed, 30 total
+Tests:       228 passed, 228 total
+Snapshots:   0 total
+Time:        19.669 s, estimated 43 s
+Ran all test suites.
