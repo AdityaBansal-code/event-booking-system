@@ -4,7 +4,7 @@ A full-stack app for browsing events and booking tickets. Users register, search
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Tests:** 276 backend (Jest, Supertest, real Postgres) and 257 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.2%. Reports are in [`docs/test-report/`](docs/test-report).
+- **Tests:** 285 backend (Jest, Supertest, real Postgres) and 265 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
 
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 
@@ -88,6 +88,7 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "..." } 
 | POST | `/api/auth/login` | Public | Log in, returns a JWT |
 | POST | `/api/events` | Admin | Create an event |
 | GET | `/api/events` | Logged in | Upcoming events, soonest first |
+| GET | `/api/events/summary` | Admin | Upcoming events, seats left, almost full (10 seats or fewer) and sold out, for the admin overview |
 | GET | `/api/events/:id` | Logged in | One event, including one that has already started |
 | GET | `/api/events/search` | Logged in | Filter by `name`, `venue`, `category`, `from`/`to`, `minPrice`/`maxPrice` (combined with AND) |
 | PUT | `/api/events/:id` | Admin | Update details (never seats) |
@@ -147,7 +148,7 @@ I first built this with an interactive Prisma transaction. Under a simulated fla
 
 Search is debounced and ignores stale responses. Each event has its own page with a ticket selector, a live total, and clear sold-out and already-started states; the server still decides whether a booking succeeds, and a failure that shows the event changed reloads it. The cancel and admin dialogs share one accessible `Modal` (focus trap, Escape, focus returns to the opener), and every action reports its result in a toast. Lists are paged 12 at a time and a changed search starts again from page 1. Light and dark themes follow the system setting.
 
-**Pages.** `/` is a landing page for visitors and a home page (search, happening soon, categories) once logged in; `/events` is the full list with filters, `/events/:id` the event page, `/bookings` the user's bookings and `/admin` the event management. The header search and the category tiles open `/events` with the filter already applied.
+**Pages.** `/` is a landing page for visitors and a home page (search, happening soon, categories) once logged in; `/events` is the full list with filters, `/events/:id` the event page, `/bookings` the user's bookings and `/admin` the event management, with an overview (upcoming events, seats, almost full, sold out), search and filters. The header search and the category tiles open `/events` with the filter already applied.
 
 **Design.** A warm paper background with near-black ink and one vermilion accent, a serif face (Fraunces) for headings and Inter for everything else, thin borders, one radius, and subtle motion that respects reduced-motion settings. The shared pieces (header, footer, page header, event card, tag, empty and error states, buttons, fields, toasts) are used on every screen so they stay alike. The brief has no image field, so each event is shown with a photograph chosen from its category, always the same one for the same event. Photographs are from Unsplash and are served from the app itself.
 

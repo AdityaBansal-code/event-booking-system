@@ -1,7 +1,7 @@
 -------------------------------|---------|----------|---------|---------|-------------------
 File                           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------------------|---------|----------|---------|---------|-------------------
-All files                      |   98.63 |    96.75 |   96.32 |   98.58 |                   
+All files                      |   98.66 |    96.79 |   96.42 |   98.61 |                   
  src                           |     100 |      100 |     100 |     100 |                   
   app.ts                       |     100 |      100 |     100 |     100 |                   
  src/config                    |     100 |      100 |     100 |     100 |                   
@@ -38,7 +38,7 @@ All files                      |   98.63 |    96.75 |   96.32 |   98.58 |
   event.routes.ts              |     100 |      100 |     100 |     100 |                   
   event.schemas.ts             |     100 |      100 |     100 |     100 |                   
   event.service.ts             |     100 |      100 |     100 |     100 |                   
- tests/helpers                 |   94.95 |    97.05 |   87.17 |   94.44 |                   
+ tests/helpers                 |   95.08 |    97.05 |    87.5 |   94.59 |                   
   authTokens.ts                |     100 |      100 |     100 |     100 |                   
   buildTestApp.ts              |     100 |      100 |     100 |     100 |                   
   database.ts                  |     100 |       75 |     100 |     100 | 6                 
@@ -47,8 +47,8 @@ All files                      |   98.63 |    96.75 |   96.32 |   98.58 |
   inMemoryEventRepository.ts   |     100 |      100 |     100 |     100 |                   
   inMemoryUserRepository.ts    |     100 |      100 |     100 |     100 |                   
 -------------------------------|---------|----------|---------|---------|-------------------
-Test Suites: 34 passed, 34 total
-Tests:       276 passed, 276 total
+Test Suites: 35 passed, 35 total
+Tests:       285 passed, 285 total
 Snapshots:   0 total
-Time:        62.35 s
+Time:        53.577 s
 Ran all test suites.

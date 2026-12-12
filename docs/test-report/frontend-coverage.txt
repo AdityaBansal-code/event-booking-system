@@ -33,21 +33,21 @@ Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
- Test Files  26 passed (26)
-      Tests  257 passed (257)
-   Start at  00:28:35
-   Duration  31.19s (environment 46%, tests 20%, setup 19%, import 8%, transform 6%, worker 2%)
-Environment  jsdom was created 26 times · 224.43s total, 46% of tracked time
+ Test Files  27 passed (27)
+      Tests  265 passed (265)
+   Start at  00:58:13
+   Duration  30.50s (environment 36%, tests 26%, setup 24%, import 10%, worker 2%, transform 2%)
+Environment  jsdom was created 27 times · 161.41s total, 36% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 [34m % [39m[2mCoverage report from [22m[33mv8[39m
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   96.16 |    91.35 |   96.51 |   98.33 |                   
- src/api           |   98.43 |    94.73 |   94.73 |   98.24 |                   
+All files          |   96.02 |    91.42 |   95.91 |   98.09 |                   
+ src/api           |   98.46 |    94.73 |      95 |   98.27 |                   
   client.ts        |   96.66 |     90.9 |   83.33 |   96.29 | 48                
- src/components    |   94.79 |    90.81 |   96.49 |   97.08 |                   
+ src/components    |   94.84 |    91.11 |   96.55 |   97.11 |                   
   ...atsDialog.tsx |   86.36 |    69.23 |     100 |   90.47 | 40-41             
   AppLayout.tsx    |     100 |       92 |     100 |     100 | 18,139            
   BookingPanel.tsx |   97.95 |     92.3 |     100 |     100 | 27-72             
@@ -60,14 +60,15 @@ All files          |   96.16 |    91.35 |   96.51 |   98.33 |
   PosterImage.tsx  |   66.66 |    66.66 |      50 |   66.66 | 22                
  src/context       |   98.24 |    95.65 |     100 |     100 |                   
   useAuth.ts       |      75 |       50 |     100 |     100 | 6                 
- src/hooks         |   96.42 |    85.71 |     100 |     100 |                   
+ src/hooks         |   95.91 |    84.48 |   97.43 |    98.7 |                   
   useEvent.ts      |   95.23 |    81.25 |     100 |     100 | 27-32             
+  ...entSummary.ts |   92.85 |       50 |   85.71 |    90.9 | 20                
   useEvents.ts     |      95 |    88.23 |     100 |     100 | 32-33             
   useMyBookings.ts |   94.73 |    78.57 |     100 |     100 | 23-27             
  src/lib           |     100 |       90 |     100 |     100 |                   
   navigation.ts    |     100 |    85.71 |     100 |     100 | 9                 
- src/pages         |   96.25 |    92.85 |   91.83 |   99.28 |                   
-  AdminPage.tsx    |   88.46 |      100 |   83.33 |     100 |                   
+ src/pages         |   95.78 |    93.05 |      90 |   98.63 |                   
+  AdminPage.tsx    |    87.5 |      100 |   78.94 |   96.29 | 81                
   ...etailPage.tsx |     100 |       80 |     100 |     100 | 24,74,109-111     
   EventsPage.tsx   |   92.85 |      100 |      75 |    92.3 | 54                
   LoginPage.tsx    |   97.14 |    85.71 |     100 |     100 | 40,53             
@@ -75,8 +76,8 @@ All files          |   96.16 |    91.35 |   96.51 |   98.33 |
   RegisterPage.tsx |    97.5 |    88.88 |     100 |     100 | 44,57             
 -------------------|---------|----------|---------|---------|-------------------
 =============================== Coverage summary ===============================
-Statements   : 96.16% ( 727/756 )
-Branches     : 91.35% ( 518/567 )
-Functions    : 96.51% ( 249/258 )
-Lines        : 98.33% ( 650/661 )
+Statements   : 96.02% ( 749/780 )
+Branches     : 91.42% ( 533/583 )
+Functions    : 95.91% ( 258/269 )
+Lines        : 98.09% ( 669/682 )
 ================================================================================
