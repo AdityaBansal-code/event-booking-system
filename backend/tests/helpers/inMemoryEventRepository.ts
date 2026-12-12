@@ -4,6 +4,7 @@ import {
   EventChanges,
   EventRepository,
   EventPage,
+  EventSummary,
   EventSearchCriteria,
   NewEvent,
 } from '../../src/modules/events/event.repository';
@@ -16,6 +17,8 @@ export class InMemoryEventRepository implements EventRepository {
   lastSearchCriteria?: EventSearchCriteria;
   /** Overrides the total a search reports, to test that the service passes it on. */
   nextTotal?: number;
+  lastSummaryRequest?: { upcomingAfter: Date; almostFullSeats: number };
+  nextSummary: EventSummary = { upcomingEvents: 0, seatsAvailable: 0, almostFull: 0, soldOut: 0 };
 
   async findByCode(eventCode: string): Promise<Event | null> {
     return this.events.find((event) => event.eventCode === eventCode) ?? null;
@@ -49,6 +52,11 @@ export class InMemoryEventRepository implements EventRepository {
 
   async delete(id: string): Promise<void> {
     this.events.splice(this.events.findIndex((event) => event.id === id), 1);
+  }
+
+  async summarizeUpcoming(upcomingAfter: Date, almostFullSeats: number): Promise<EventSummary> {
+    this.lastSummaryRequest = { upcomingAfter, almostFullSeats };
+    return this.nextSummary;
   }
 
   // Only records what the service asked for; real filtering is covered by the integration tests.

@@ -104,3 +104,20 @@ describe('EventService.getById', () => {
     await expect(service.getById('missing')).rejects.toBeInstanceOf(NotFoundError);
   });
 });
+
+describe('EventService.getSummary', () => {
+  it('asks only about events that start after the current time, with the almost-full limit', async () => {
+    const { events, service } = createService();
+
+    await service.getSummary();
+
+    expect(events.lastSummaryRequest).toEqual({ upcomingAfter: NOW, almostFullSeats: 10 });
+  });
+
+  it('returns what the repository counted', async () => {
+    const { events, service } = createService();
+    events.nextSummary = { upcomingEvents: 7, seatsAvailable: 300, almostFull: 2, soldOut: 1 };
+
+    await expect(service.getSummary()).resolves.toEqual(events.nextSummary);
+  });
+});
