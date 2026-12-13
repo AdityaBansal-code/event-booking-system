@@ -6,3 +6,7 @@ node_modules/
 dist/
 coverage/
 .playwright-mcp/
+
+# End-to-end test output
+e2e/test-results/
+e2e/playwright-report/
