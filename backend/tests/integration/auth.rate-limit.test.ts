@@ -61,6 +61,41 @@ describe('Failed login limit', () => {
     expect(response.status).toBe(401);
   });
 
+  it('a burst of simultaneous correct logins never locks the address afterwards', async () => {
+    const app = await registeredApp();
+
+    const burst = await Promise.all(
+      Array.from({ length: 12 }, () => request(app).post('/api/auth/login').send(credentials)),
+    );
+
+    // Some of the burst may be turned away while others are in progress, but turning them away must not count as a failure.
+    expect(burst.some((response) => response.status === 200)).toBe(true);
+    const afterwards = await request(app).post('/api/auth/login').send(credentials);
+    expect(afterwards.status).toBe(200);
+  });
+
+  it('simultaneous wrong guesses cannot get past the limit by arriving together', async () => {
+    const app = await registeredApp();
+
+    const guesses = await Promise.all(
+      Array.from({ length: 20 }, () => request(app).post('/api/auth/login').send(wrongPassword)),
+    );
+
+    expect(guesses.filter((response) => response.status === 401)).toHaveLength(3);
+    expect(guesses.filter((response) => response.status === 429)).toHaveLength(17);
+  });
+
+  it('does not count a request that is rejected for being malformed as a failed guess', async () => {
+    const app = await registeredApp();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect((await request(app).post('/api/auth/login').send({})).status).toBe(400);
+    }
+
+    const response = await request(app).post('/api/auth/login').send(credentials);
+
+    expect(response.status).toBe(200);
+  });
+
   it('behind a trusted proxy, counts each visitor separately by their forwarded address', async () => {
     const app = buildTestApp({ loginRateLimit: limit, trustProxyHops: 1 });
     await request(app).post('/api/auth/register').send({ name: 'Asha Rao', ...credentials });
