@@ -29,20 +29,20 @@ Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
 Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
-Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
-Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
 Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
 Not implemented: Window's scrollTo() method
 Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
 Not implemented: Window's scrollTo() method
@@ -56,10 +56,10 @@ Not implemented: HTMLCanvasElement's getContext() method: without installing the
 
  Test Files  29 passed (29)
       Tests  319 passed (319)
-   Start at  15:39:21
-   Duration  16.59s (environment 41%, tests 27%, setup 18%, import 11%, worker 2%, transform 1%)
+   Start at  17:11:34
+   Duration  15.77s (environment 39%, tests 28%, setup 18%, import 11%, worker 2%, transform 1%)
 
-Environment  jsdom was created 29 times · 98.52s total, 41% of tracked time
+Environment  jsdom was created 29 times · 87.89s total, 39% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 

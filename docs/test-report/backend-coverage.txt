@@ -1,7 +1,7 @@
 -------------------------------|---------|----------|---------|---------|-------------------
 File                           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------------------|---------|----------|---------|---------|-------------------
-All files                      |   98.71 |    97.05 |    96.5 |   98.66 |                   
+All files                      |   98.79 |     96.5 |   96.55 |   98.73 |                   
  src                           |     100 |      100 |     100 |     100 |                   
   app.ts                       |     100 |      100 |     100 |     100 |                   
  src/config                    |     100 |      100 |     100 |     100 |                   
@@ -12,10 +12,10 @@ All files                      |   98.71 |    97.05 |    96.5 |   98.66 |
   money.ts                     |     100 |      100 |     100 |     100 |                   
  src/errors                    |     100 |      100 |     100 |     100 |                   
   appError.ts                  |     100 |      100 |     100 |     100 |                   
- src/middleware                |     100 |      100 |     100 |     100 |                   
+ src/middleware                |     100 |    96.72 |     100 |     100 |                   
   authenticate.ts              |     100 |      100 |     100 |     100 |                   
   errorHandler.ts              |     100 |      100 |     100 |     100 |                   
-  loginRateLimit.ts            |     100 |      100 |     100 |     100 |                   
+  loginRateLimit.ts            |     100 |    93.33 |     100 |     100 | 41,64             
   notFound.ts                  |     100 |      100 |     100 |     100 |                   
   requireAdmin.ts              |     100 |      100 |     100 |     100 |                   
   validate.ts                  |     100 |      100 |     100 |     100 |                   
@@ -49,8 +49,8 @@ All files                      |   98.71 |    97.05 |    96.5 |   98.66 |
   inMemoryUserRepository.ts    |     100 |      100 |     100 |     100 |                   
 -------------------------------|---------|----------|---------|---------|-------------------
 
-Test Suites: 37 passed, 37 total
-Tests:       302 passed, 302 total
+Test Suites: 39 passed, 39 total
+Tests:       320 passed, 320 total
 Snapshots:   0 total
-Time:        21.775 s, estimated 33 s
+Time:        23.191 s, estimated 38 s
 Ran all test suites.
