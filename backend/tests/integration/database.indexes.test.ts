@@ -26,3 +26,20 @@ describe('database indexes', () => {
     expect(definitions.some((definition) => definition.includes('("userId")'))).toBe(true);
   });
 });
+
+describe('database constraints', () => {
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  // The service already refuses a booking for fewer than 1 ticket; the database is the last line of defence
+  // if some other code path, script or manual fix ever writes a booking directly.
+  it('refuses a booking for fewer than one ticket', async () => {
+    const constraints = await prisma.$queryRaw<{ definition: string }[]>`
+      SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+      WHERE conrelid = '"Booking"'::regclass AND contype = 'c'
+    `;
+
+    expect(constraints.some((constraint) => /tickets.*>=\s*1/.test(constraint.definition))).toBe(true);
+  });
+});
