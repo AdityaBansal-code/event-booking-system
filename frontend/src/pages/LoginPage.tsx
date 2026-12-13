@@ -6,6 +6,8 @@ import { Button } from '../components/Button'
 import { FormError } from '../components/FormError'
 import { PasswordField } from '../components/PasswordField'
 import { TextField } from '../components/TextField'
+import { WAKING_UP_AFTER_MS, WakingUpNotice } from '../components/WakingUpNotice'
+import { useTakingLong } from '../hooks/useTakingLong'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 import { destinationAfterLogin } from '../lib/navigation'
@@ -34,6 +36,7 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const takingLong = useTakingLong(submitting, WAKING_UP_AFTER_MS)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -77,6 +80,7 @@ export function LoginPage() {
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Logging in…' : 'Log in'}
         </Button>
+        <WakingUpNotice show={takingLong} />
       </form>
       <Link to="/register" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
         Create an account
