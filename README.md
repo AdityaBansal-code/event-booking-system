@@ -6,6 +6,8 @@ A full-stack app for browsing events and booking tickets. Users register, search
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
 - **Tests:** 285 backend (Jest, Supertest, real Postgres) and 269 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
 
+**Live demo:** https://openingnight-live.vercel.app (frontend on Vercel, API on Render, database on Neon). Register an account, or log in as `aarav.sharma@example.com` with password `Demo-1234`. The API sleeps when idle on the free plan, so the very first request can take up to a minute.
+
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 
 | Home | Events |
