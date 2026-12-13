@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { EventDetails } from '../api/types'
 import { EventCard } from './EventCard'
@@ -20,7 +21,10 @@ const rockNight: EventDetails = {
 function renderCard(overrides: Partial<EventDetails> = {}) {
   render(
     <MemoryRouter>
-      <EventCard event={{ ...rockNight, ...overrides }} now={NOW} />
+      <Routes>
+        <Route path="/" element={<EventCard event={{ ...rockNight, ...overrides }} now={NOW} />} />
+        <Route path="/events/:id" element={<p>event page</p>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -63,30 +67,44 @@ describe('EventCard', () => {
     expect(screen.getByText('11 left')).toBeInTheDocument()
   })
 
-  it('says sold out, and shows no seat count, when no seats are left', () => {
+  it('has a Book button that opens the event page, where the number of tickets is chosen', async () => {
+    renderCard()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Book' }))
+
+    expect(screen.getByText('event page')).toBeInTheDocument()
+  })
+
+  it('disables the button and says sold out when no seats are left, with no seat count', () => {
     renderCard({ seatsAvailable: 0 })
 
-    expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled()
     expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 
-  it('says the event started once it has, even when seats remain', () => {
+  it('disables the button and says the event started once it has, even when seats remain', () => {
     renderCard({ dateTime: '2026-06-01T09:00:00.000Z' })
 
-    expect(screen.getByText('Event started')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
     expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 
   it('treats an event starting at this very moment as started', () => {
     renderCard({ dateTime: NOW.toISOString() })
 
-    expect(screen.getByText('Event started')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
   })
 
   it('says the event started, not that it is sold out, when both are true', () => {
     renderCard({ dateTime: '2026-06-01T09:00:00.000Z', seatsAvailable: 0 })
 
-    expect(screen.getByText('Event started')).toBeInTheDocument()
-    expect(screen.queryByText('Sold out')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Sold out' })).not.toBeInTheDocument()
+  })
+
+  it('still lets the visitor open the page of a sold-out event through its name', () => {
+    renderCard({ seatsAvailable: 0 })
+
+    expect(screen.getByRole('link', { name: 'Rock Night' })).toHaveAttribute('href', '/events/e1')
   })
 })
