@@ -107,7 +107,7 @@ Status codes: 400 validation, 401 not logged in, 403 not allowed, 404 not found,
 The pieces are independent, so they can live on different hosts (for example Neon, Render and Vercel):
 
 1. **Database:** a PostgreSQL database. Run `npx prisma migrate deploy` and `npx prisma db seed` against it once.
-2. **API:** build command `npm install && npm run build`, start command `npm start`. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET` (a long random value), `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by the seed), and `CORS_ORIGINS` set to the frontend's address, for example `https://your-app.vercel.app`.
+2. **API:** on Render, create a Blueprint from this repository; `render.yaml` sets everything (root folder `backend`, build `npm install --include=dev && npm run build && npx prisma migrate deploy`, start `npm start`, health check `/health`). It asks for `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (the pooled and direct database addresses) and `CORS_ORIGINS` (the frontend's address, for example `https://your-app.vercel.app`), and generates `JWT_SECRET` itself. The admin account comes from `npx prisma db seed`, run once with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set. The free plan sleeps when idle, so the first request after a quiet spell is slow.
 3. **Frontend:** build command `npm run build`, output folder `dist`. Set `VITE_API_URL` to the API's address. `frontend/vercel.json` makes a page refresh on routes like `/bookings` work.
 
 With `CORS_ORIGINS` unset the API sends no CORS headers, which is right when the frontend is served from the same address or through the Vite dev proxy.
