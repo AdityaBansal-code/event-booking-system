@@ -10,6 +10,19 @@ function isDatabaseOverloaded(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && OVERLOAD_CODES.includes(error.code);
 }
 
+// P1001: server unreachable. P1002: connecting timed out. P1017: the server closed the connection.
+// The database is down or restarting (a hosted database can briefly drop connections), not our bug.
+const UNAVAILABLE_CODES = ['P1001', 'P1002', 'P1017'];
+
+function isDatabaseUnavailable(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) return UNAVAILABLE_CODES.includes(error.code);
+  // When Prisma cannot connect at all it throws this class instead, with the same codes.
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return error.errorCode !== undefined && UNAVAILABLE_CODES.includes(error.errorCode);
+  }
+  return false;
+}
+
 /** express.json() tags its failures with a `type`; this tells them apart from our own bugs. */
 function bodyParserFailure(error: unknown): string | undefined {
   return typeof error === 'object' && error !== null && 'type' in error ? String(error.type) : undefined;
@@ -45,6 +58,19 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
       503,
       'TEMPORARILY_BUSY',
       'Too many people are using the service right now, please try again in a moment',
+    );
+    return;
+  }
+
+  if (isDatabaseUnavailable(error)) {
+    // Logged, unlike overload: an outage is rare and someone should notice it.
+    console.error(error);
+    response.set('Retry-After', '5');
+    sendError(
+      response,
+      503,
+      'DATABASE_UNAVAILABLE',
+      'The service is temporarily unavailable, please try again in a moment',
     );
     return;
   }
