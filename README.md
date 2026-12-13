@@ -208,44 +208,32 @@ prompts/    raw AI chat exports, unedited
 
 ### Tools
 
-- **Claude Code** (Anthropic's terminal coding assistant) for the whole project: **Claude Opus 5.5** for reading the brief and planning, **Claude Sonnet 5.5** for the build, and Opus 5.5 again for the final review against the brief and the hardening work.
-- Through Claude Code: the **Playwright** browser tool, to click through the running app and take the screenshots, and the **Neon** database tool, to load demo data and clean up test records on the live database.
+I used **Claude Code** (Anthropic's coding assistant in the terminal) for the whole project. I switched models along the way: **Claude Opus 5.5** to read the brief and plan, **Claude Sonnet 5.5** for most of the building, and both for the final review, hardening and audit. Inside Claude Code I also used the **Playwright** browser tool, to click through the real app and take the screenshots, and the **Neon** database tool, to load demo data and clean test records out of the live database.
 
-The complete, unedited chat history of every session is in [`prompts/`](prompts). Only credentials and local folder paths are redacted. [`prompts/KEY-PROMPTS.md`](prompts/KEY-PROMPTS.md) is my guide to it: the prompts that changed the project's direction, quoted exactly, with what each led to.
+Every session is in [`prompts/`](prompts), exactly as exported. I only redacted credentials and my local folder paths. The sessions are long, so [`prompts/KEY-PROMPTS.md`](prompts/KEY-PROMPTS.md) picks out the prompts that changed the direction of the project, quoted as I typed them, typos included.
 
-### How I used it
+Commits where the AI wrote code (tests, features, fixes) carry a `Co-authored-by` trailer. Docs and setup commits do not. I left the trailers off at first; when I went back through the brief before submitting, I added them to every code commit by rewriting the commit messages. The code and dates did not change.
 
-**As a pair programmer, test first.** I worked one behaviour at a time. The AI proposed the failing test and explained it, and I checked that it described the rule from the brief. We ran it to see it fail for the right reason, then the AI wrote the smallest code to pass. I reviewed the result and committed it myself; the AI never ran `git commit` or `git push`. That is why the history alternates `test:` and `feat:` commits.
+### How I worked with it
 
-**For decisions, I asked for options and chose.** For example:
-- The stack: Express with TypeScript rather than NestJS.
-- The database: Neon for the app and Docker Postgres for tests.
-- The admin account: created only by a seed script, never through the API.
-- Deleting an event that has bookings: rejected.
+I did not start with code. I gave it the job description and the kata together and asked how Incubyte would want this approached. The answer was test-first, small commits and being open about AI, and I set those as ground rules before anything was written. Ruby on Rails is in the job description, so I asked what it was and whether the brief required it. It did not, so I went with Node and TypeScript.
 
-The AI laid out the trade-offs; the choices, and the reasons, are mine and are recorded in the README.
+Then we paired, with me driving. For each behaviour the AI proposed a failing test and explained it, I checked it matched the rule in the brief, we watched it fail, and then it wrote the smallest code to pass. I reviewed and committed every step myself; it never ran `git commit` or `git push`. Early on I had to ask what "red" actually meant in red-green-refactor.
 
-**For finding what I would have missed.** I asked it to attack the code:
-- Edge-case input: malformed JSON, huge bodies, `%` in a search, numbers bigger than the database allows.
-- A simulated flash sale: 500 buyers for 100 seats.
-- A scale test: 1,000,000 users and 2,000,000 bookings.
-- Accessibility checks.
+For decisions I asked for options and chose. Neon for the app but Docker Postgres for tests, so a test can never touch real data. The admin account created only by a seed script. Deleting an event with bookings refused. No filler text anywhere in the UI.
 
-Each problem it found became a failing test first, then a fix.
+### Where I pushed back
 
-**For work outside the code:**
-- Checking the UI in a real browser at phone and desktop widths, in light and dark themes.
-- Setting up CI, the deployment on Render, Vercel and Neon, and the checks that run against the live site.
-
-### Where it was wrong, and what I changed
-
-- **Its first booking design** used an interactive database transaction. It passed every test, but under the flash-sale load it ran out of database connections and timed out. That led to the single-statement booking that is in the code now.
-- **An early test setup** loaded my real database settings, and a test run wrote into my cloud database. I had the test setup changed so it refuses any database that is not local.
-- **Its first redesign** looked generic, with gradients and decoration, and it dropped the required **Book** button from the event cards. I pushed back on both: the design was rebuilt plainer and consistent, and the Book button was restored with tests.
-- **In review it claimed** the seat count went stale after a booking. When we checked, a test already proved otherwise, so nothing was changed.
+- **The booking logic.** The tests passed, but I asked how it stayed atomic and whether there was a better way. That question led to a flash-sale test, which broke the first design: it ran out of database connections. Booking is now a single SQL statement, and 50 people racing for 20 seats get exactly 20 tickets.
+- **Scale.** I asked it to test with 10k users, then 100k, then a million. The million-user run found two real problems, a list that returned every event at once and a missing index, and both were fixed.
+- **The design.** The first redesign looked obviously AI-made: gradients, decoration, generic. I asked for something a senior frontend developer would build. It also quietly dropped the required **Book** button. I caught it, and it came back with tests.
+- **Its own work.** Before submitting I asked it to rate the project honestly against the brief, then to run a full production-readiness audit. The audit found a bug in a login limit it had added a few hours earlier: a burst of correct logins could lock an address out for 15 minutes. It was reproduced with a failing test, fixed, and checked on the live site. Checking the deployed API the same way showed the limit was reading a Cloudflare server's address instead of the visitor's, which a one-line setting fixed.
+- **Things it got wrong in review.** It once claimed the seat count went stale after a booking. We checked, a test already proved it didn't, and nothing changed.
 
 ### Reflection
 
-AI made me much faster. Scaffolding, test cases and edge cases took minutes instead of hours, and it caught things I would not have checked, such as heading order for screen readers or a rate limit that every visitor would share behind a proxy. It did not replace judgement. It was confidently wrong several times, and every fix above came from running something and checking, not from trusting the answer. Test-first was what made it safe to use: if the AI wrote something wrong, a test failed. I can explain every line in this repository. Next time I would commit even smaller steps, because a few of my early commits cover more than one behaviour.
+AI made me a lot faster. Scaffolding, test cases and deployment took minutes instead of hours, and it caught things I would not have thought to check, like heading order for screen readers or a rate limit shared by everyone behind a proxy. It was also confidently wrong more than once, and every one of those fixes came from running something and looking at the result, not from trusting the answer. Test-first is what made it safe: when the AI wrote something wrong, a test went red.
+
+The biggest thing I learned is that the useful part of my job was asking "is this actually the best way?" and "prove it". I can explain every line in this repository. Next time I would keep my commits smaller from the start, because a few early ones cover more than one behaviour.
 
 A step-by-step log of what the AI did for each feature is in [`docs/ai-usage-notes.md`](docs/ai-usage-notes.md).
