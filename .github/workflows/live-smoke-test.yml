@@ -1,0 +1,74 @@
+name: Live smoke test
+
+# After CI passes on main, Render and Vercel redeploy by themselves. This checks that the live site
+# really works: the API is up, a user can log in and read events, and the browser is allowed to talk
+# to the API. It runs against the demo data, and only reads.
+permissions:
+  contents: read
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FRONTEND_URL: https://openingnight-live.vercel.app
+  API_URL: https://event-booking-system-rbhp.onrender.com
+  # A public demo account, also listed in the README.
+  DEMO_EMAIL: aarav.sharma@example.com
+  DEMO_PASSWORD: Demo-1234
+
+jobs:
+  smoke:
+    # Skip when CI failed: there is nothing new to check.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Give the hosts time to finish deploying
+        if: github.event_name == 'workflow_run'
+        run: sleep 240
+
+      - name: API is up (the free plan may need a minute to wake)
+        run: |
+          for attempt in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$API_URL/health" || true)
+            echo "attempt $attempt: $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "The API never answered 200 on /health" && exit 1
+
+      - name: Frontend is up, and a page refresh on a deep link works
+        run: |
+          for path in / /bookings /events; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$FRONTEND_URL$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
+
+      - name: Events need a login
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$API_URL/api/events")
+          echo "GET /api/events without a token -> $code"
+          [ "$code" = "401" ]
+
+      - name: A user can log in and read events, with the total count
+        run: |
+          token=$(curl -sf --max-time 60 -X POST "$API_URL/api/auth/login" \
+            -H 'Content-Type: application/json' \
+            --data "{\"email\":\"$DEMO_EMAIL\",\"password\":\"$DEMO_PASSWORD\"}" | jq -er .token)
+          headers=$(curl -sf --max-time 60 -D - -o /dev/null "$API_URL/api/events?pageSize=1" -H "Authorization: Bearer $token")
+          echo "$headers" | grep -i '^x-total-count'
+          echo "$headers" | grep -qi '^x-total-count: [1-9]'
+
+      - name: The browser is allowed to call the API from the frontend
+        run: |
+          allowed=$(curl -s -i --max-time 60 -X OPTIONS "$API_URL/api/events" \
+            -H "Origin: $FRONTEND_URL" \
+            -H 'Access-Control-Request-Method: GET' \
+            -H 'Access-Control-Request-Headers: authorization' | grep -i '^access-control-allow-origin' | tr -d '\r')
+          echo "$allowed"
+          [ "$(echo "$allowed" | tr 'A-Z' 'a-z')" = "access-control-allow-origin: $(echo "$FRONTEND_URL" | tr 'A-Z' 'a-z')" ]

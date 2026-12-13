@@ -8,6 +8,11 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push makes an older, unfinished run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest

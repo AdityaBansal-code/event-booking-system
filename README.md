@@ -1,12 +1,21 @@
 # Event Ticket Booking System
 
+[![CI](https://github.com/AdityaBansal-code/event-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaBansal-code/event-booking-system/actions/workflows/ci.yml)
+
 A full-stack app for browsing events and booking tickets. Users register, search upcoming events, book and cancel tickets. Admins manage events and seats.
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
 - **Tests:** 285 backend (Jest, Supertest, real Postgres) and 269 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
 
-**Live demo:** https://openingnight-live.vercel.app (frontend on Vercel, API on Render, database on Neon). Register an account, or log in as `aarav.sharma@example.com` with password `Demo-1234`. The API sleeps when idle on the free plan, so the very first request can take up to a minute.
+**Live demo:** https://openingnight-live.vercel.app (frontend on Vercel, API on Render, database on Neon). Register an account, or use the demo logins below. The API sleeps when idle on the free plan, so the very first request can take up to a minute.
+
+| Role | Email | Password |
+|---|---|---|
+| User | `aarav.sharma@example.com` | `Demo-1234` |
+| Admin | `demo.admin@example.com` | `Admin-Demo-2026` |
+
+These are demo accounts on demo data, so anyone can change what is in them.
 
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 
@@ -113,6 +122,13 @@ The pieces are independent, so they can live on different hosts (for example Neo
 3. **Frontend:** build command `npm run build`, output folder `dist`. Set `VITE_API_URL` to the API's address. `frontend/vercel.json` makes a page refresh on routes like `/bookings` work.
 
 With `CORS_ORIGINS` unset the API sends no CORS headers, which is right when the frontend is served from the same address or through the Vite dev proxy.
+
+## CI/CD
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. The backend job starts PostgreSQL 17, applies the migrations, type-checks, builds and runs all backend tests with coverage. The frontend job lints, runs the tests and builds. A newer push cancels a run that is still going.
+- **Deployment** is automatic. Render redeploys the API, and runs the database migrations, on every push to `main`; it is set to wait until CI has passed (`autoDeployTrigger: checksPass` in `render.yaml`, or Auto-Deploy "After CI checks pass" in the dashboard). Vercel redeploys the frontend on every push to `main`; it does not wait for CI.
+- **Live smoke test** (`.github/workflows/live-smoke-test.yml`) runs after CI passes on `main`, and on demand. It waits for the hosts to deploy, then checks that the API answers, the pages and a deep link load, events need a login, a demo user can log in and read events, and the browser is allowed to call the API from the frontend. It only reads data.
+- **Not automated:** there is no staging environment, no rollback step, and Vercel is not gated on CI. A failing smoke test shows up in the Actions tab; it does not undo a deploy.
 
 ## Business rules
 
