@@ -637,12 +637,11 @@
   Wrote 2 memories (ctrl+o to expand)
 
 ● Here are the full commands for the three pending commits. Run them in
-  PowerShell, in order, from the repo root. The root is C:\Users\Aditya 
-  Bansal\projects\event-booking-system, and my shell is currently in backend/.
+  PowerShell, in order, from the repo root. The root is <home>\projects\event-booking-system, and my shell is currently in backend/.
 
   1. Repo skeleton
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add .gitignore .editorconfig prompts/.gitkeep docs/ai-usage-notes.md
   git commit -m @'
   chore: add repo skeleton (editorconfig, prompts/, docs/, gitignore)
@@ -715,7 +714,7 @@
 
   1. Repo skeleton
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add .gitignore .editorconfig prompts/.gitkeep docs/ai-usage-notes.md
   git commit -m @'
   chore: add editorconfig, gitignore entries, prompts/ and docs/ folders
@@ -774,7 +773,7 @@
 
   1. Repo skeleton
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add .gitignore .editorconfig prompts/.gitkeep docs/ai-usage-notes.md
   git commit -m "chore: add editorconfig, gitignore entries, prompts/ and docs/ 
   folders"
@@ -878,7 +877,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/unit/env.test.ts
   git commit -m "test: loadEnv rejects missing DATABASE_URL"
 
@@ -969,7 +968,7 @@
 
   This replaces the earlier single-test version, and that one is still
   uncommitted, so one commit covers all three.
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/unit/env.test.ts
   git commit -m "test: loadEnv requires DATABASE_URL and JWT_SECRET"
 
@@ -1009,7 +1008,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/src/config/env.ts
   git commit -m "feat: add loadEnv with zod validation"
 
@@ -1142,7 +1141,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/package.json backend/package-lock.json backend/prisma
   backend/docker-compose.yml backend/.env.example backend/.env.test.example
@@ -1212,7 +1211,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/setup/loadTestEnv.ts backend/jest.config.js
   backend/tests/integration/database.test.ts
   git commit -m "test: resetDatabase clears all tables and refuses non-local 
@@ -1254,7 +1253,7 @@
   stopping the background probe and cleaning up first. · summary
 
 ● Stop Task
-  ⎿  cd "C:/Users/Aditya Bansal/projects/event-booking-system/backend" &&
+  ⎿  cd "<home>/projects/event-booking-system/backend" &&
      docker exec backend-test-db-1 psql -U events -d events_test -tc
      'SELECT (SELECT count(*) FR… · stopped
 
@@ -1308,7 +1307,7 @@
   It also changes loadTestEnv.ts, which the earlier test: commit already
   contains.
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/helpers/database.ts backend/tests/setup/loadTestEnv.ts
   backend/package.json backend/package-lock.json
   git commit -m "feat: add resetDatabase test helper and load .env.test via 
@@ -1448,7 +1447,7 @@
   the loadTestEnv fix on its own. Run this once, covering the earlier helper
   work and this RED:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/tests/helpers/database.ts backend/tests/setup/loadTestEnv.ts
   backend/package.json backend/package-lock.json
@@ -1654,7 +1653,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/src
   git commit -m "feat: register user with hashed password, USER role and unique 
   email"
@@ -1772,7 +1771,7 @@
   If you haven't committed the register GREEN yet, run it first. I wrote it as
   src only, so it commits cleanly before these test changes:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/src
   git commit -m "feat: register user with hashed password, USER role and unique 
@@ -1790,9 +1789,8 @@
 
 ✻ Brewed for 45s · done Friday 1:26 AM
 
-❯ PS C:\Users\Aditya Bansal\projects\event-booking-system> cd "C:\Users\Aditya  
-  Bansal\projects\event-booking-system"                                         
-  PS C:\Users\Aditya Bansal\projects\event-booking-system> git status --short   
+❯ PS <home>\projects\event-booking-system> cd "<home>\projects\event-booking-system"                                         
+  PS <home>\projects\event-booking-system> git status --short   
    M backend/package-lock.json                                                  
    M backend/package.json                                                       
    M backend/tests/helpers/buildTestApp.ts                                      
@@ -1801,8 +1799,8 @@
   ?? backend/.env.test.example                                                  
   ?? backend/docker-compose.yml                                                 
   ?? backend/tests/integration/auth.login.test.ts                               
-  PS C:\Users\Aditya Bansal\projects\event-booking-system> git add backend/src  
-  PS C:\Users\Aditya Bansal\projects\event-booking-system> git commit -m "feat: 
+  PS <home>\projects\event-booking-system> git add backend/src  
+  PS <home>\projects\event-booking-system> git commit -m "feat: 
   register user with hashed password, USER role and unique email"               
   On branch main                                                                
   Changes not staged for commit:                                                
@@ -1821,7 +1819,7 @@
           backend/tests/integration/auth.login.test.ts                          
                                                                                 
   no changes added to commit (use "git add" and/or "git commit -a")             
-  PS C:\Users\Aditya Bansal\projects\event-booking-system> git add              
+  PS <home>\projects\event-booking-system> git add              
   backend/tests backend/package.json backend/package-lock.json                  
   warning: in the working copy of 'backend/package-lock.json', LF will be       
   replaced by CRLF the next time Git touches it                                 
@@ -1834,7 +1832,7 @@
   warning: in the working copy of                                               
   'backend/tests/integration/auth.login.test.ts', LF will be replaced by CRLF   
   the next time Git touches it                                                  
-  PS C:\Users\Aditya Bansal\projects\event-booking-system> git commit -m "test: 
+  PS <home>\projects\event-booking-system> git commit -m "test: 
   login returns JWT and gives one generic 401 for bad credentials"              
   [main a6f6b89] test: login returns JWT and gives one generic 401 for bad      
   credentials                                                                   
@@ -2070,7 +2068,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/src
   git commit -m "feat: login returns JWT and one generic 401 for bad 
   credentials"
@@ -2294,7 +2292,7 @@
   Two commits cover everything pending, with the tests first. That includes the
   login GREEN that is still uncommitted.
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/unit/authMiddleware.test.ts
   backend/tests/unit/seedAdmin.test.ts
   git commit -m "test: authenticate, requireAdmin and admin seed"
@@ -2463,7 +2461,7 @@
   Add this to the commit group from before, since the earlier commits are still
   pending:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/unit/env.test.ts
   git commit -m "test: loadEnv defaults PORT and JWT_EXPIRES_IN"
   git add backend/src
@@ -2749,7 +2747,7 @@
   mixed, so I can't split them cleanly by path. I'd use three commits, with the
   tests first:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/tests
   git commit -m "test: auth guards, admin seed, env defaults and event creation"
@@ -3162,7 +3160,7 @@
 
   This is a reasonable point for a commit, the same shape as before:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests
   git commit -m "test: list upcoming events and search by name, venue, category,
   dates and price"
@@ -3716,7 +3714,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests
   git commit -m "test: update and delete events (unique code, seats locked, 
   bookings block delete)"
@@ -4068,7 +4066,7 @@
 
   This bundles the line-endings file, as promised:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add .gitattributes
   git commit -m "chore: enforce LF line endings with .gitattributes"
   git add backend/tests
@@ -4571,7 +4569,7 @@
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests
   git commit -m "test: admin add-seats and the logged-in user's bookings list"
   git add backend/src
@@ -5476,7 +5474,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/tests/unit/errorHandler.test.ts
   git commit -m "test: map database overload to 503 TEMPORARILY_BUSY"
@@ -6466,7 +6464,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add backend/tests backend/jest.config.js
   git commit -m "test: cancel bookings, HTTP error shapes, overflow limits and 
@@ -7045,7 +7043,7 @@ completed (exit code 0)
   Commit
 
   Three commits, in this order:
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend
   git reset frontend/src/api
   git commit -m "chore: scaffold frontend with Vite, React, Tailwind and Vitest"
@@ -7865,7 +7863,7 @@ completed (exit code 0)
   · summary
 
 ● Stop Task
-  ⎿  cd "C:/Users/Aditya Bansal/projects/event-booking-system/frontend" &&
+  ⎿  cd "<home>/projects/event-booking-system/frontend" &&
      python3 - 2>/dev/null <<'EOF' || true
      EOF… · stopped
 ● Write(frontend\src\test\setup.ts)
@@ -8461,7 +8459,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend/src/App.test.tsx frontend/src/api/events.test.ts
   frontend/src/hooks/hooks.test.ts frontend/src/lib/format.test.ts
   frontend/src/components/*.test.tsx frontend/src/context/*.test.tsx
@@ -8752,7 +8750,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend/src/api/bookings.test.ts
   frontend/src/components/BookingDialog.test.tsx
   frontend/src/components/Modal.test.tsx frontend/src/lib/format.test.ts
@@ -8802,7 +8800,7 @@ completed (exit code 0)
   edits ran. I'll stop it and apply them with Edit.
 
 ● Stop Task
-  ⎿  cd "C:/Users/Aditya Bansal/projects/event-booking-system/frontend/src"
+  ⎿  cd "<home>/projects/event-booking-system/frontend/src"
      && python - <<'EOF' 2>/dev/null || echo nopython
      EOF… · stopped
 
@@ -8868,7 +8866,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git status --short
   git add frontend/src/api/bookings.test.ts
   frontend/src/pages/MyBookingsPage.test.tsx frontend/src/App.test.tsx
@@ -9025,11 +9023,8 @@ completed (exit code 0)
 ● Background command "foreach ($port in 3000,5173) { Get-NetTCPConnection
 -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
 Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } };
-Remove-Item "C:\Users\Aditya
-Bansal\projects\event-booking-system\.backend.log","C:\Users\Aditya
-Bansal\projects\event-booking-system\.frontend.log" -ErrorAction
-SilentlyContinue; Set-Location "C:\Users\Aditya
-Bansal\projects\event-booking-system\frontend"; npx vitest run 2>&1 |
+Remove-Item "<home>\projects\event-booking-system\.backend.log","<home>\projects\event-booking-system\.frontend.log" -ErrorAction
+SilentlyContinue; Set-Location "<home>\projects\event-booking-system\frontend"; npx vitest run 2>&1 |
 Select-String "Test Files|Tests "; npm run lint 2>&1 | Select-Object -Last 2;
 npm run build 2>&1 | Select-String "error|built"; git -C .. status --short"
 completed (exit code 0)
@@ -9065,7 +9060,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend/src/api/events.test.ts frontend/src/lib/format.test.ts
   frontend/src/pages/AdminPage.test.tsx frontend/src/App.test.tsx
   git commit -m "test: admin event management, seats, delete confirmation and 
@@ -9198,7 +9193,7 @@ completed (exit code 0)
 
   Commit (docs and coverage tooling)
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend/package.json frontend/package-lock.json
   git commit -m "chore: add frontend coverage script" -m "Co-Authored-By: Claude
   Sonnet 5.5 <noreply@anthropic.com>"
@@ -9236,7 +9231,7 @@ completed (exit code 0)
   That was my mistake. I followed the trailer rule in CLAUDE.md instead of your
   instruction. Your instruction wins, so these commands have no trailer.
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add frontend/package.json frontend/package-lock.json
   git commit -m "chore: add frontend coverage script"
   git add docs/test-report docs/screenshots
@@ -9373,7 +9368,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tsconfig.build.json backend/package.json
   git commit -m "fix: build only src so dist/server.js exists, add start script"
   git add .github README.md docs/ai-usage-notes.md
@@ -9388,7 +9383,7 @@ completed (exit code 0)
 
 ※ recap: We're finishing your Event Ticket Booking System for the Incubyte assessment; the app and docs are built, and code-review fixes are ready to commit. Next, run the commit commands from my last message, then I'll do a fresh-clone test of the README.
 
-❯ cd "C:\Users\Aditya Bansal\projects\event-booking-system"                     
+❯ cd "<home>\projects\event-booking-system"                     
   git add backend/tsconfig.build.json backend/package.json                      
   git commit -m "fix: build only src so dist/server.js exists, add start        
   script"                                                                       
@@ -9419,7 +9414,7 @@ completed (exit code 0)
   The second commit's message repeats an earlier one, so I'd rename it to say
   what changed:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tsconfig.build.json backend/package.json
   git commit -m "fix: build only src so dist/server.js exists, add start script"
   git add .github README.md docs/ai-usage-notes.md
@@ -9491,7 +9486,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/package.json
   git commit -m "fix: generate the Prisma client after install"
 
@@ -9514,7 +9509,7 @@ completed (exit code 0)
 ※ recap: We're finishing your Incubyte event booking project, and the fresh-clone test is done after one fix, a Prisma postinstall step, which is still uncommitted. Next, commit that fix, then I can add CORS if you want to deploy.
 
 ❯ /export                                                                       
-  ⎿  Conversation exported to: C:\Users\Aditya Bansal\projects\event-booking-sys
+  ⎿  Conversation exported to: <home>\projects\event-booking-sys
      tem\2026-12-12-121848-local-command-caveatthe-command-below-was-run-d.txt
 
 ❯ yes add the cors support                                                      
@@ -9664,7 +9659,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/package.json
   git commit -m "fix: generate the Prisma client after install"
   git add backend/tests backend/package-lock.json
@@ -9710,7 +9705,7 @@ completed (exit code 0)
   ⎿  Read README.md (181 lines)
   ⎿  Read frontend\src\api\client.ts (82 lines)
   ⎿  Read backend\src\config\env.ts (36 lines)
-  ⎿  Read ..\..\.claude\projects\C--Users-Aditya-Bansal-projects-event-booking-s
+  ⎿  Read ..\..\.claude\projects\<home-slug>-projects-event-booking-s
      ystem\memory\feedback-no-coauthor-trailer.md (16 lines)
   ⎿  Read frontend\src\App.tsx (32 lines)
   ⎿  Skills restored (artifact-design)
@@ -10055,7 +10050,7 @@ completed (exit code 0)
   Ran 2 shell commands (ctrl+o to expand)
 
 ● Stop Task
-  ⎿  cd "C:/Users/Aditya Bansal/projects/event-booking-system/backend" &&
+  ⎿  cd "<home>/projects/event-booking-system/backend" &&
      python3 - <<'EOF' 2>/dev/null || node - <<'EOF2'
      EOF… · stopped
 
@@ -10349,7 +10344,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
 
   git add backend/package.json
   git commit -m "fix: generate the Prisma client after install"
@@ -11017,7 +11012,7 @@ completed (exit code 0)
   Ran 3 shell commands (ctrl+o to expand)
 
 ● Stop Task
-  ⎿  cd "C:/Users/Aditya Bansal/projects/event-booking-system/frontend/src"
+  ⎿  cd "<home>/projects/event-booking-system/frontend/src"
      && cat > pages/EventDetailPage.tsx <<'EOF'
      import type { ReactNode } from 'react'… · stopped
 
@@ -11328,7 +11323,7 @@ completed (exit code 0)
 
   Commit
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
 
   git add backend/package.json
   git commit -m "fix: generate the Prisma client after install"
@@ -11386,7 +11381,7 @@ completed (exit code 0)
 
   Run these in order (they replace my earlier list):
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
 
   # 1. CORS
   git add backend/tests/integration/cors.test.ts backend/tests/unit/env.test.ts
@@ -11589,7 +11584,7 @@ completed (exit code 0)
   them as extra commits. Otherwise they fit inside the same git add 
   backend/tests, backend/src and frontend steps. Either way this is safe:
 
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git add backend/tests/integration/events.summary.test.ts
   backend/tests/unit/events.service.search.test.ts backend/tests/helpers
   git commit -m "test: admin summary of upcoming events"

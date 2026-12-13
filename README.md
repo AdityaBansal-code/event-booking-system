@@ -130,10 +130,10 @@ With `CORS_ORIGINS` unset the API sends no CORS headers, which is right when the
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. The backend job starts PostgreSQL 17, applies the migrations, type-checks, builds and runs all backend tests with coverage. The frontend job lints, runs the tests (including the accessibility and colour-contrast checks) and builds. The end-to-end job starts PostgreSQL, the real backend and the built frontend, and drives Chromium through two journeys: an admin creates an event, a user books 2 tickets, sees the seats drop, cancels from My Bookings and sees them return; and a user cannot open the admin page or book a sold-out event. A newer push cancels a run that is still going.
-- **Deployment** is automatic. Render redeploys the API, and runs the database migrations, on every push to `main`; it is set to wait until CI has passed (`autoDeployTrigger: checksPass` in `render.yaml`, or Auto-Deploy "After CI checks pass" in the dashboard). Vercel redeploys the frontend on every push to `main`; it does not wait for CI.
+- **Deployment** is automatic. Render redeploys the API, and runs the database migrations, on every push to `main`, and Vercel redeploys the frontend. Neither waits for CI: a broken push shows red in the Actions tab, and the live smoke test checks the deployed site after CI passes.
 - **Live smoke test** (`.github/workflows/live-smoke-test.yml`) runs after CI passes on `main`, and on demand. It waits for the hosts to deploy, then checks that the API answers, the pages and a deep link load, events need a login, a demo user can log in and read events, and the browser is allowed to call the API from the frontend. It only reads data.
 - **Keep API awake** (`.github/workflows/keep-api-awake.yml`) calls the API every 10 minutes so the free host does not sleep.
-- **Not automated:** there is no staging environment, no rollback step, and Vercel is not gated on CI. A failing smoke test shows up in the Actions tab; it does not undo a deploy.
+- **Not automated:** there is no staging environment, no rollback step, and deploys are not gated on CI. A failing smoke test shows up in the Actions tab; it does not undo a deploy.
 
 ## Business rules
 
@@ -210,7 +210,7 @@ prompts/    raw AI chat exports, unedited
 - **Claude Code** (Anthropic's terminal coding assistant) for the whole project: **Claude Opus 5.5** for reading the brief and planning, **Claude Sonnet 5.5** for the build, and Opus 5.5 again for the final review against the brief and the hardening work.
 - Through Claude Code: the **Playwright** browser tool, to click through the running app and take the screenshots, and the **Neon** database tool, to load demo data and clean up test records on the live database.
 
-The complete, unedited chat history of every session is in [`prompts/`](prompts). Only credentials are redacted. [`prompts/KEY-PROMPTS.md`](prompts/KEY-PROMPTS.md) is my guide to it: the prompts that changed the project's direction, quoted exactly, with what each led to.
+The complete, unedited chat history of every session is in [`prompts/`](prompts). Only credentials and local folder paths are redacted. [`prompts/KEY-PROMPTS.md`](prompts/KEY-PROMPTS.md) is my guide to it: the prompts that changed the project's direction, quoted exactly, with what each led to.
 
 ### How I used it
 

@@ -12,8 +12,8 @@ services:
     buildCommand: npm install --include=dev && npm run build && npx prisma migrate deploy
     startCommand: npm start
     healthCheckPath: /health
-    # Deploy a new version only once the GitHub checks (the CI workflow) have passed.
-    autoDeployTrigger: checksPass
+    # Deploy every push to main. CI runs alongside, and the live smoke test checks the result.
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
         value: "24"

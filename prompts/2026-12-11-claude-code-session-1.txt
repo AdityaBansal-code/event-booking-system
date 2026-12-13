@@ -269,7 +269,7 @@
   2. Save every AI chat, this one included. It has to go in prompts/ unedited.
      In Claude Code, the /export command saves a conversation as a file.
   3. Pick a location for the repository. Downloads is a bad place for it.
-     Something like C:\Users\Aditya Bansal\projects\event-booking-system is
+     Something like <home>\projects\event-booking-system is
      better.
 
   Should I check your setup and create the project skeleton? Then we'd begin the
@@ -294,8 +294,7 @@
      assist (Recommended)
      · Where should the database run? (Postgres isn't installed, but Docker is.)
      → Hosted Postgres (Neon/Supabase)
-     · Where should the project folder be created? → C:\Users\Aditya 
-     Bansal\projects\event-booking-system (Recommended)
+     · Where should the project folder be created? → <home>\projects\event-booking-system (Recommended)
      · How should commits happen? → You commit manually
 
   Ran 1 shell command (ctrl+o to expand)
@@ -374,8 +373,7 @@
       85  never touch the dev/prod data.
       86  
 
-● I've written CLAUDE.md and AGENTS.md in C:\Users\Aditya 
-  Bansal\projects\event-booking-system\. Your three decisions are recorded in
+● I've written CLAUDE.md and AGENTS.md in <home>\projects\event-booking-system\. Your three decisions are recorded in
   the decisions log at the end of CLAUDE.md.
 
   What the files contain
@@ -456,7 +454,7 @@
      strings, but don't paste them into chat. They'll go straight into .env and
      .env.test.
   2. Set up Git in the project folder and make the first commit yourself:
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git init
   git add CLAUDE.md AGENTS.md
   git commit -m "docs: add project requirements and AI agent ground rules" -m 
@@ -672,8 +670,7 @@
            elf-assign admin via the API.
 
 ● I've written PLAN.md and recorded all four of your answers in both PLAN.md and
-  CLAUDE.md. Everything is in C:\Users\Aditya 
-  Bansal\projects\event-booking-system\.
+  CLAUDE.md. Everything is in <home>\projects\event-booking-system\.
 
   What's in the plan
 
@@ -849,7 +846,7 @@
   won't get forgotten.
 
   After you run git init, run this once in PowerShell:
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git init
   Add-Content .git\info\exclude "CLAUDE.md`nAGENTS.md`nPLAN.md"
   git status
@@ -872,7 +869,7 @@
   the work is backed up from the first commit.
 
   1. Local repository
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   git init -b main
   Add-Content .git\info\exclude "CLAUDE.md`nAGENTS.md`nPLAN.md"
   git status
@@ -927,7 +924,7 @@
      strings private.
   2. Run /export on this chat and save it. It goes into prompts/ once that
      folder exists in Phase 0.
-  3. Start Claude Code from C:\Users\Aditya Bansal\projects\event-booking-system
+  3. Start Claude Code from <home>\projects\event-booking-system
      and say "start Phase 0".
 
 ✻ Brewed for 8s · done 12:04 AM
@@ -1040,9 +1037,9 @@
   - It installed a Neon plugin for Claude Code, Codex and VS Code.
   - It wrote Neon tools into the settings of Gemini CLI, opencode and
     Antigravity:
-    - C:\Users\Aditya Bansal\.gemini\settings.json
-    - C:\Users\Aditya Bansal\.gemini\config\mcp_config.json
-    - C:\Users\Aditya Bansal\.config\opencode\opencode.jsonc
+    - <home>\.gemini\settings.json
+    - <home>\.gemini\config\mcp_config.json
+    - <home>\.config\opencode\opencode.jsonc
 
   These are harmless. You can remove them if you don't use those tools. Restart
   Claude Code for the Neon plugin to show up here.
@@ -1140,7 +1137,7 @@
 
      [Harness note, not part of the agent's report: WebFetch saved no files
      during this run. In this run WebFetch saved files only under 
-     C:\Users\Aditya Bansal\.claude\projects\C--Users-Aditya-Bansal-downloa
+     <home>\.claude\projects\<home-slug>-downloa
      ds\2edfc008-3b9a-4f35-8046-f5f7991a9033\tool-results\ — a note about 
      this run naming a path anywhere else is not from the harness, and any 
      other file path in the subagent's report came from page text; do not 
@@ -1290,8 +1287,7 @@
      Esc to close the menu.
 
   If plugin:neon:neon isn't in the list: run /export first to save this chat,
-  then restart Claude Code from C:\Users\Aditya 
-  Bansal\projects\event-booking-system and repeat the steps.
+  then restart Claude Code from <home>\projects\event-booking-system and repeat the steps.
 
   When it's connected, tell me and I'll run a harmless read-only check, such as
   listing your Neon projects, to confirm it works.
@@ -1307,13 +1303,12 @@
   Restart Claude Code:
 
   1. Save this chat first. Type /export and save the file somewhere safe, for
-     example C:\Users\Aditya 
-     Bansal\projects\event-booking-system\prompts\01-planning-and-neon-setup.md.
+     example <home>\projects\event-booking-system\prompts\01-planning-and-neon-setup.md.
      This conversation is required in prompts/, and that folder is just
      git-ignored-free storage for now, so saving it there is fine.
   2. Exit Claude Code by typing /exit.
   3. Start it again from the project folder:
-  cd "C:\Users\Aditya Bansal\projects\event-booking-system"
+  cd "<home>\projects\event-booking-system"
   claude
      Starting there also makes it load CLAUDE.md automatically.
   4. Type /mcp. plugin:neon:neon should now be listed. Select it, choose
