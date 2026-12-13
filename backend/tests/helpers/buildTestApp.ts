@@ -1,4 +1,4 @@
-import { createApp } from '../../src/app';
+import { AppDependencies, createApp } from '../../src/app';
 import { systemClock } from '../../src/domain/clock';
 import { AuthService } from '../../src/modules/auth/auth.service';
 import { JwtTokenService } from '../../src/modules/auth/token.service';
@@ -13,11 +13,11 @@ const FAST_HASH_COST = 4;
 export const TEST_JWT_SECRET = 'integration-test-secret';
 
 /** The real app wired to the test database, as the integration tests need it. */
-export function buildTestApp(options: { allowedOrigins?: string[] } = {}) {
+export function buildTestApp(options: Pick<AppDependencies, 'allowedOrigins' | 'loginRateLimit' | 'trustProxyHops'> = {}) {
   const tokens = new JwtTokenService(TEST_JWT_SECRET, '1h');
   const authService = new AuthService(new PrismaUserRepository(prisma), tokens, FAST_HASH_COST);
   const eventRepository = new PrismaEventRepository(prisma);
   const eventService = new EventService(eventRepository, systemClock);
   const bookingService = new BookingService(eventRepository, new PrismaBookingRepository(prisma), systemClock);
-  return createApp({ authService, eventService, bookingService, tokens, allowedOrigins: options.allowedOrigins });
+  return createApp({ authService, eventService, bookingService, tokens, ...options });
 }

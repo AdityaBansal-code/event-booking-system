@@ -61,3 +61,19 @@ describe('loadEnv CORS_ORIGINS', () => {
     expect(config.CORS_ORIGINS).toEqual(['https://app.example.com', 'http://localhost:5173']);
   });
 });
+
+describe('loadEnv TRUST_PROXY_HOPS', () => {
+  const required = { DATABASE_URL: 'postgresql://localhost/events', JWT_SECRET: 'a-secret' };
+
+  it('trusts no proxy by default, so a visitor cannot fake their address', () => {
+    expect(loadEnv(required).TRUST_PROXY_HOPS).toBe(0);
+  });
+
+  it('reads the number of proxies in front of the app', () => {
+    expect(loadEnv({ ...required, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+  });
+
+  it.each(['-1', '1.5', 'yes'])('rejects %s, which is not a whole number of proxies', (value) => {
+    expect(() => loadEnv({ ...required, TRUST_PROXY_HOPS: value })).toThrow('TRUST_PROXY_HOPS');
+  });
+});
