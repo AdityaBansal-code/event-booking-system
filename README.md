@@ -201,21 +201,50 @@ frontend/   src/{pages,components,api,hooks,context,lib,test}
 e2e/        Playwright journeys through the real frontend, backend and database
 docs/       ai-usage-notes.md  screenshots/  test-report/
 prompts/    raw AI chat exports, unedited
-PLAN.md     engineering plan, decisions and the behaviour backlog
 ```
 
 ## My AI Usage
 
-**Tool:** Claude Code (Claude Sonnet 5.5), in the terminal. Used for the whole project; the full chat history is in [`prompts/`](prompts), unedited.
+### Tools
 
-**How I used it.** As a pair programmer, one behaviour at a time. For each behaviour the AI proposed a failing test, we ran it to see it fail for the right reason, then it wrote the minimum code to pass, and I committed. I made every commit myself; the AI never ran `git commit` or `git push`.
+- **Claude Code** (Anthropic's terminal coding assistant) for the whole project: **Claude Opus 5.5** for reading the brief and planning, **Claude Sonnet 5.5** for the build, and Opus 5.5 again for the final review against the brief and the hardening work.
+- Through Claude Code: the **Playwright** browser tool, to click through the running app and take the screenshots, and the **Neon** database tool, to load demo data and clean up test records on the live database.
 
-**What the AI did:** proposed the plan and trade-offs in `PLAN.md`; wrote tests and implementation in small steps; explained non-obvious code so I could defend it; found bugs by probing edge cases (malformed JSON, oversized bodies, `%` in search, overflow values) and drove the load and concurrency tests; checked the UI in a real browser and caught visual bugs I would have missed (faint input borders, a mis-wrapped phone header, native number spinners next to custom buttons).
+The complete, unedited chat history of every session is in [`prompts/`](prompts). Only credentials are redacted. [`prompts/KEY-PROMPTS.md`](prompts/KEY-PROMPTS.md) is my guide to it: the prompts that changed the project's direction, quoted exactly, with what each led to.
 
-**What I did:** made the decisions (stack, hybrid database, admin created by seed, delete rule, UI copy rules), reviewed and approved each test before code was written, pushed back when something felt off (for example, asking whether the seat-availability logic was the best option, which led to the single-statement booking and the flash-sale tests), and ran every commit.
+### How I used it
 
-**Where it helped and where I had to correct it.** It was fastest for scaffolding, test-writing and finding edge cases. It was wrong or sloppy in places I caught: the first booking design broke under load, a test run polluted my cloud database until I fixed how the test environment loads, parallel Jest workers made tests truncate each other's data, and some browser-driven checks needed redoing. Each fix is in the history.
+**As a pair programmer, test first.** I worked one behaviour at a time. The AI proposed the failing test and explained it, and I checked that it described the rule from the brief. We ran it to see it fail for the right reason, then the AI wrote the smallest code to pass. I reviewed the result and committed it myself; the AI never ran `git commit` or `git push`. That is why the history alternates `test:` and `feat:` commits.
 
-**Reflection.** The AI made the test-first loop much faster, but the discipline was mine: nothing was written before a test, and I had to be able to explain each line. The part I trust most is the booking and cancel logic, because it is covered by integration tests against a real database and was stress-tested rather than assumed.
+**For decisions, I asked for options and chose.** For example:
+- The stack: Express with TypeScript rather than NestJS.
+- The database: Neon for the app and Docker Postgres for tests.
+- The admin account: created only by a seed script, never through the API.
+- Deleting an event that has bookings: rejected.
 
-A per-step log is in [`docs/ai-usage-notes.md`](docs/ai-usage-notes.md).
+The AI laid out the trade-offs; the choices, and the reasons, are mine and are recorded in the README.
+
+**For finding what I would have missed.** I asked it to attack the code:
+- Edge-case input: malformed JSON, huge bodies, `%` in a search, numbers bigger than the database allows.
+- A simulated flash sale: 500 buyers for 100 seats.
+- A scale test: 1,000,000 users and 2,000,000 bookings.
+- Accessibility checks.
+
+Each problem it found became a failing test first, then a fix.
+
+**For work outside the code:**
+- Checking the UI in a real browser at phone and desktop widths, in light and dark themes.
+- Setting up CI, the deployment on Render, Vercel and Neon, and the checks that run against the live site.
+
+### Where it was wrong, and what I changed
+
+- **Its first booking design** used an interactive database transaction. It passed every test, but under the flash-sale load it ran out of database connections and timed out. That led to the single-statement booking that is in the code now.
+- **An early test setup** loaded my real database settings, and a test run wrote into my cloud database. I had the test setup changed so it refuses any database that is not local.
+- **Its first redesign** looked generic, with gradients and decoration, and it dropped the required **Book** button from the event cards. I pushed back on both: the design was rebuilt plainer and consistent, and the Book button was restored with tests.
+- **In review it claimed** the seat count went stale after a booking. When we checked, a test already proved otherwise, so nothing was changed.
+
+### Reflection
+
+AI made me much faster. Scaffolding, test cases and edge cases took minutes instead of hours, and it caught things I would not have checked, such as heading order for screen readers or a rate limit that every visitor would share behind a proxy. It did not replace judgement. It was confidently wrong several times, and every fix above came from running something and checking, not from trusting the answer. Test-first was what made it safe to use: if the AI wrote something wrong, a test failed. I can explain every line in this repository. Next time I would commit even smaller steps, because a few of my early commits cover more than one behaviour.
+
+A step-by-step log of what the AI did for each feature is in [`docs/ai-usage-notes.md`](docs/ai-usage-notes.md).
