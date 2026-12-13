@@ -20,6 +20,17 @@ const eventRepository = new PrismaEventRepository(prisma);
 const eventService = new EventService(eventRepository, systemClock);
 const bookingService = new BookingService(eventRepository, new PrismaBookingRepository(prisma), systemClock);
 
-createApp({ authService, eventService, bookingService, tokens, allowedOrigins: env.CORS_ORIGINS }).listen(env.PORT, () => {
+// 10 failed logins per address every 15 minutes: plenty for a typo, far too few to guess a password.
+const loginRateLimit = { windowMs: 15 * 60 * 1000, limit: 10 };
+
+createApp({
+  authService,
+  eventService,
+  bookingService,
+  tokens,
+  allowedOrigins: env.CORS_ORIGINS,
+  loginRateLimit,
+  trustProxyHops: env.TRUST_PROXY_HOPS,
+}).listen(env.PORT, () => {
   console.log(`API listening on port ${env.PORT}`);
 });

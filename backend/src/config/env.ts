@@ -5,6 +5,8 @@ const environmentSchema = z.object({
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRES_IN: z.string().min(1).default('1h'),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Proxies in front of the app (1 on Render). The rate limit needs it to see each visitor's own address.
+  TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
   // Browser origins allowed to call the API from another address, e.g. the deployed frontend.
   CORS_ORIGINS: z
     .string()
