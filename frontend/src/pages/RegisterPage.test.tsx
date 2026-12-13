@@ -116,4 +116,21 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Enter a valid email address')).toBeInTheDocument()
     expect(fetchFn).not.toHaveBeenCalled()
   })
+
+  it('explains a long wait, because the free server sleeps and takes up to a minute to wake', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fetchFn = vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined))
+      const { user } = renderRegister(fetchFn)
+      await fillAndSubmit(user, { name: 'Asha Rao', email: 'asha@example.com', password: 'correct-horse' })
+
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'The server is waking up. This can take up to a minute.',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

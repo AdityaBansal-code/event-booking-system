@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDebouncedValue } from './useDebouncedValue'
 import { useNow } from './useNow'
+import { useTakingLong } from './useTakingLong'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -81,5 +82,58 @@ describe('useDebouncedValue', () => {
       vi.advanceTimersByTime(300)
     })
     expect(result.current).toBe('rock')
+  })
+})
+
+describe('useTakingLong', () => {
+  it('is false while a request is running, until the wait passes the limit', () => {
+    const { result } = renderHook(() => useTakingLong(true, 5000))
+
+    act(() => {
+      vi.advanceTimersByTime(4999)
+    })
+    expect(result.current).toBe(false)
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(result.current).toBe(true)
+  })
+
+  it('is false when nothing is running', () => {
+    const { result } = renderHook(() => useTakingLong(false, 5000))
+
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+
+    expect(result.current).toBe(false)
+  })
+
+  it('goes back to false once the request finishes', () => {
+    const { result, rerender } = renderHook(({ active }) => useTakingLong(active, 5000), {
+      initialProps: { active: true },
+    })
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+
+    rerender({ active: false })
+
+    expect(result.current).toBe(false)
+  })
+
+  it('starts counting again for the next request', () => {
+    const { result, rerender } = renderHook(({ active }) => useTakingLong(active, 5000), {
+      initialProps: { active: true },
+    })
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    rerender({ active: false })
+
+    rerender({ active: true })
+
+    expect(result.current).toBe(false)
   })
 })

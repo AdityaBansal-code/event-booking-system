@@ -126,6 +126,24 @@ describe('LoginPage', () => {
     await waitFor(() => expect(screen.getByText('home screen')).toBeInTheDocument())
   })
 
+  it('explains a long wait, because the free server sleeps and takes up to a minute to wake', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fetchFn = vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined))
+      const { user } = renderLogin(fetchFn)
+      await fillAndSubmit(user, 'asha@example.com', 'correct-horse')
+      expect(screen.queryByText(/waking up/i)).not.toBeInTheDocument()
+
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'The server is waking up. This can take up to a minute.',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows a friendly message when the server cannot be reached', async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => {
       throw new TypeError('Failed to fetch')
