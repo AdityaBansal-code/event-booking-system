@@ -6,7 +6,7 @@ A full-stack app for browsing events and booking tickets. Users register, search
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Tests:** 285 backend (Jest, Supertest, real Postgres) and 269 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
+- **Tests:** 302 backend (Jest, Supertest, real Postgres), 319 frontend (Vitest, React Testing Library, axe for accessibility) and 2 end-to-end journeys (Playwright, real browser, backend and Postgres). Coverage: backend 98.7% statements, frontend 96.1%. Reports are in [`docs/test-report/`](docs/test-report).
 
 **Live demo:** https://openingnight-live.vercel.app (frontend on Vercel, API on Render, database on Neon). Register an account, or use the demo logins below. The API sleeps when idle on the free plan, so the very first request can take up to a minute.
 
@@ -85,9 +85,13 @@ npm test                             # npm run test:coverage for coverage
 
 cd ../frontend
 npm test                             # npm run test:coverage for coverage
+
+cd ../e2e                            # needs the Docker database from above
+npm install && npx playwright install chromium
+npx playwright test                  # starts the backend and the built frontend itself
 ```
 
-The backend tests empty the tables they use, so `.env.test` must point at a throwaway database. Run them with `--runInBand` (already set in `npm test`): the test files share one database.
+The backend and end-to-end tests empty the tables they use, so they must point at a throwaway database (both refuse anything that is not on `localhost`). Run them with `--runInBand` (already set in `npm test`): the test files share one database.
 
 ## API
 
@@ -111,23 +115,24 @@ Every error has the same shape: `{ "error": { "code": "...", "message": "..." } 
 
 The events list and search are paged: `page` (default 1) and `pageSize` (default 20, at most 100). The body stays a plain array and the header `X-Total-Count` holds how many events match across all pages. Events with the same start time are ordered by id, so a page never repeats or skips one.
 
-Status codes: 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (duplicate event code, already cancelled, event has bookings), 413 body too large, 503 database busy (with `Retry-After`).
+Status codes: 400 validation, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (duplicate event code, already cancelled, event has bookings), 413 body too large, 429 too many failed logins, 503 database busy or unreachable (with `Retry-After`).
 
 ## Deploying
 
 The pieces are independent, so they can live on different hosts (for example Neon, Render and Vercel):
 
 1. **Database:** a PostgreSQL database. Run `npx prisma migrate deploy` and `npx prisma db seed` against it once.
-2. **API:** on Render, create a Blueprint from this repository; `render.yaml` sets everything (root folder `backend`, build `npm install --include=dev && npm run build && npx prisma migrate deploy`, start `npm start`, health check `/health`). It asks for `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (the pooled and direct database addresses) and `CORS_ORIGINS` (the frontend's address, for example `https://your-app.vercel.app`), and generates `JWT_SECRET` itself. The admin account comes from `npx prisma db seed`, run once with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set. The free plan sleeps when idle, so the first request after a quiet spell is slow.
+2. **API:** on Render, create a Blueprint from this repository; `render.yaml` sets everything (root folder `backend`, build `npm install --include=dev && npm run build && npx prisma migrate deploy`, start `npm start`, health check `/health`). It asks for `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (the pooled and direct database addresses) and `CORS_ORIGINS` (the frontend's address, for example `https://your-app.vercel.app`), and generates `JWT_SECRET` itself. `TRUST_PROXY_HOPS=1` tells the API that Render's proxy sits in front of it, so the failed-login limit counts each visitor separately. The admin account comes from `npx prisma db seed`, run once with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set. The free plan sleeps after 15 idle minutes and takes up to a minute to wake: the `Keep API awake` workflow calls `/health` every 10 minutes, and the login and register pages say "The server is waking up" if a request takes longer than 5 seconds.
 3. **Frontend:** build command `npm run build`, output folder `dist`. Set `VITE_API_URL` to the API's address. `frontend/vercel.json` makes a page refresh on routes like `/bookings` work.
 
 With `CORS_ORIGINS` unset the API sends no CORS headers, which is right when the frontend is served from the same address or through the Vite dev proxy.
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. The backend job starts PostgreSQL 17, applies the migrations, type-checks, builds and runs all backend tests with coverage. The frontend job lints, runs the tests and builds. A newer push cancels a run that is still going.
+- **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. The backend job starts PostgreSQL 17, applies the migrations, type-checks, builds and runs all backend tests with coverage. The frontend job lints, runs the tests (including the accessibility and colour-contrast checks) and builds. The end-to-end job starts PostgreSQL, the real backend and the built frontend, and drives Chromium through two journeys: an admin creates an event, a user books 2 tickets, sees the seats drop, cancels from My Bookings and sees them return; and a user cannot open the admin page or book a sold-out event. A newer push cancels a run that is still going.
 - **Deployment** is automatic. Render redeploys the API, and runs the database migrations, on every push to `main`; it is set to wait until CI has passed (`autoDeployTrigger: checksPass` in `render.yaml`, or Auto-Deploy "After CI checks pass" in the dashboard). Vercel redeploys the frontend on every push to `main`; it does not wait for CI.
 - **Live smoke test** (`.github/workflows/live-smoke-test.yml`) runs after CI passes on `main`, and on demand. It waits for the hosts to deploy, then checks that the API answers, the pages and a deep link load, events need a login, a demo user can log in and read events, and the browser is allowed to call the API from the frontend. It only reads data.
+- **Keep API awake** (`.github/workflows/keep-api-awake.yml`) calls the API every 10 minutes so the free host does not sleep.
 - **Not automated:** there is no staging environment, no rollback step, and Vercel is not gated on CI. A failing smoke test shows up in the Actions tab; it does not undo a deploy.
 
 ## Business rules
@@ -160,7 +165,9 @@ I first built this with an interactive Prisma transaction. Under a simulated fla
 
 **Money** is `Decimal(10,2)` in the database and `Prisma.Decimal` in the server, never floats (33.33 x 3 is exactly 99.99). The UI works in whole cents for the live total; the server's number is the one stored and shown after booking.
 
-**Auth.** JWT with the role inside, bcrypt for passwords. Registration can only create `USER`; the one admin is created by the seed script from environment variables, so there is no way to make yourself admin through the API.
+**Auth.** JWT with the role inside, bcrypt for passwords. Registration can only create `USER`; the one admin is created by the seed script from environment variables, so there is no way to make yourself admin through the API. Failed logins are limited to 10 per address every 15 minutes (`429 TOO_MANY_ATTEMPTS`); successful ones are not counted, so people sharing a network are not locked out. `helmet` adds the standard security headers to every response.
+
+**Sessions, a deliberate trade-off.** The token lives in `localStorage` and lasts an hour, with no refresh token. An `httpOnly` cookie would hide it from page scripts, but the frontend and API are on different domains, which would need cross-site cookies and CSRF protection. For this scope I kept the simpler design: React escapes everything it renders, there is no `dangerouslySetInnerHTML`, and an expired token sends the user back to login.
 
 **Time.** Dates are stored in UTC and shown in the visitor's time zone. Services take an injected clock so time rules are tested without waiting.
 
@@ -172,7 +179,9 @@ Search is debounced and ignores stale responses. Each event has its own page wit
 
 **Scale.** I loaded a throwaway database with 1,000,000 users, 5,000 events and 2,000,000 bookings. Reads stayed fast (bookings of a user ~1,000 requests/s, search ~550/s) and a 500-user flash sale on 100 seats sold exactly 100 tickets. It also showed two problems that are now fixed: the events list returned every event at once (now paged), and looking up bookings by event scanned the whole table (now indexed).
 
-**Edge cases handled on purpose:** malformed JSON and oversized bodies return JSON errors instead of crashing, unknown routes return a JSON 404, search treats `%` and `_` as plain characters, values beyond database limits are rejected with 400 instead of failing as 500s, and an expired session sends the user to login.
+**Edge cases handled on purpose:** malformed JSON and oversized bodies return JSON errors instead of crashing, unknown routes return a JSON 404, search treats `%` and `_` as plain characters, values beyond database limits are rejected with 400 instead of failing as 500s, an expired session sends the user to login, and a database that cannot be reached answers `503 DATABASE_UNAVAILABLE` instead of a bare 500.
+
+**Accessibility.** Every page is checked by axe in the test suite (names, labels, roles, landmarks, heading order). jsdom cannot see colours, so a separate test reads the colour tokens from `index.css` and checks WCAG AA contrast in both themes. These found and fixed a skipped heading level, invalid list markup in the admin overview and form-field borders that were too faint.
 
 ## Known limitations
 
@@ -181,15 +190,15 @@ Search is debounced and ignores stale responses. Each event has its own page wit
 - The events list and the admin list show **upcoming** events only. An event that has started disappears from both, as the brief's "upcoming" implies, so the admin cannot edit or delete it afterwards.
 - JWTs are stateless: a token stays valid until it expires (1 hour by default) even if the user is deleted. There is no refresh token or logout on the server.
 - No email confirmation, password reset, or payment. Booking is not a purchase.
-- No rate limiting on login.
+- The login limit is kept in memory, so it resets on restart and would need a shared store (for example Redis) with more than one server.
 - The session token is kept in `localStorage`, which is simple but readable by any script on the page.
-- Deployment is supported (CORS, API address, build and start scripts) but I have not run it on a real host, so the steps above are untested there.
 
 ## Repository layout
 
 ```
 backend/    src/{modules/{auth,events,bookings},middleware,domain,errors,config}  prisma/  tests/{unit,integration,helpers}
 frontend/   src/{pages,components,api,hooks,context,lib,test}
+e2e/        Playwright journeys through the real frontend, backend and database
 docs/       ai-usage-notes.md  screenshots/  test-report/
 prompts/    raw AI chat exports, unedited
 PLAN.md     engineering plan, decisions and the behaviour backlog
