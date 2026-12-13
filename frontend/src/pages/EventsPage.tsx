@@ -58,7 +58,7 @@ export function EventsPage() {
         </EmptyState>
       )}
 
-      {events.length > 0 && <EventGrid events={events} now={now} busy={refreshing} />}
+      {events.length > 0 && <EventGrid events={events} now={now} busy={refreshing} headingLevel={2} />}
 
       <Pagination page={page} pageSize={EVENTS_PAGE_SIZE} total={total} onPageChange={setPage} />
     </Container>

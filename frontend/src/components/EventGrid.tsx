@@ -9,14 +9,16 @@ interface EventGridProps {
   now: Date
   /** True while a newer list is loading, so the old one is dimmed instead of vanishing. */
   busy?: boolean
+  /** 2 when the list sits right under the page title, 3 when it sits under a section heading. */
+  headingLevel?: 2 | 3
 }
 
-export function EventGrid({ events, now, busy = false }: EventGridProps) {
+export function EventGrid({ events, now, busy = false, headingLevel = 3 }: EventGridProps) {
   return (
     <ul aria-busy={busy} className={`${gridClasses} transition-opacity ${busy ? 'opacity-60' : ''}`}>
       {events.map((event) => (
         <li key={event.id} className="h-full">
-          <EventCard event={event} now={now} />
+          <EventCard event={event} now={now} headingLevel={headingLevel} />
         </li>
       ))}
     </ul>

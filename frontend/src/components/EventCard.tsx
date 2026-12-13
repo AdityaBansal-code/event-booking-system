@@ -14,9 +14,12 @@ interface EventCardProps {
   event: EventDetails
   /** Owned by the page so every card agrees on the time, and tests can fix it. */
   now: Date
+  /** The card's title sits one level below the heading above the list, so headings never skip a level. */
+  headingLevel?: 2 | 3
 }
 
-export function EventCard({ event, now }: EventCardProps) {
+export function EventCard({ event, now, headingLevel = 3 }: EventCardProps) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const started = hasStarted(event.dateTime, now)
   const soldOut = event.seatsAvailable === 0
   const bookable = !started && !soldOut
@@ -39,12 +42,12 @@ export function EventCard({ event, now }: EventCardProps) {
           <span>{formatEventTime(event.dateTime)}</span>
         </p>
 
-        <h3 className="font-display text-xl font-semibold leading-snug tracking-tight text-ink">
+        <Heading className="font-display text-xl font-semibold leading-snug tracking-tight text-ink">
           {/* The link stretches over the whole card, so the card is one big target with one name. */}
           <Link to={`/events/${event.id}`} className="after:absolute after:inset-0 after:content-['']">
             {event.name}
           </Link>
-        </h3>
+        </Heading>
 
         <p className="flex items-center gap-1.5 text-sm text-ink-muted">
           <MapPinIcon className="size-4 shrink-0" />
