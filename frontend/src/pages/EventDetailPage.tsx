@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { CATEGORY_LABELS, type EventDetails } from '../api/types'
 import { BookingPanel } from '../components/BookingPanel'
 import { Container } from '../components/Container'
@@ -52,6 +52,13 @@ export function EventDetailPage() {
   const { api } = useAuth()
   const { status, event, error, reload } = useEvent(api, id)
   const now = useNow()
+  const { hash } = useLocation()
+  const eventId = event?.id
+
+  // Opened from a "Book" button: bring the ticket selector into view once the event has loaded.
+  useEffect(() => {
+    if (hash === '#tickets' && eventId) document.getElementById('tickets')?.scrollIntoView()
+  }, [hash, eventId])
 
   return (
     <Container className="py-6 sm:py-8">

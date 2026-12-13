@@ -4,7 +4,7 @@ A full-stack app for browsing events and booking tickets. Users register, search
 
 - **Backend:** Node.js, TypeScript, Express 5, Prisma, PostgreSQL, JWT, Zod
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Tests:** 285 backend (Jest, Supertest, real Postgres) and 265 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
+- **Tests:** 285 backend (Jest, Supertest, real Postgres) and 269 frontend (Vitest, React Testing Library). Coverage: backend 98.6% statements, frontend 96.0%. Reports are in [`docs/test-report/`](docs/test-report).
 
 Built test-first, one behaviour at a time (red, green, refactor). The commit history shows the rhythm: a `test:` commit, then the `feat:` that makes it pass.
 

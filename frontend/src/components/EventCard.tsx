@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { EventDetails } from '../api/types'
 import { formatEventDay, formatEventTime, formatPrice, hasStarted } from '../lib/format'
 import { posterFor } from '../lib/poster'
+import { Button } from './Button'
 import { CategoryTag } from './CategoryTag'
 import { MapPinIcon } from './icons'
 import { PosterImage } from './PosterImage'
@@ -20,17 +21,15 @@ export function EventCard({ event, now }: EventCardProps) {
   const soldOut = event.seatsAvailable === 0
   const bookable = !started && !soldOut
   const lowOnSeats = bookable && event.seatsAvailable <= LOW_SEATS_THRESHOLD
-  const unavailableLabel = started ? 'Event started' : soldOut ? 'Sold out' : null
+  const navigate = useNavigate()
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative">
         <PosterImage src={posterFor(event)} className="aspect-[16/10]" />
-        {unavailableLabel && (
-          <span className="absolute left-3 top-3 rounded-md bg-ink px-2.5 py-1 text-xs font-semibold text-white">
-            {unavailableLabel}
-          </span>
-        )}
+        <span className="absolute left-3 top-3 rounded-md bg-surface/95 px-2 py-1 shadow-card">
+          <CategoryTag category={event.category} />
+        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -61,7 +60,10 @@ export function EventCard({ event, now }: EventCardProps) {
               </span>
             )}
           </div>
-          <CategoryTag category={event.category} />
+          {/* Above the stretched link, so it takes the click itself. The page it opens has the ticket selector. */}
+          <Button className="relative z-10" disabled={!bookable} onClick={() => navigate(`/events/${event.id}#tickets`)}>
+            {started ? 'Event started' : soldOut ? 'Sold out' : 'Book'}
+          </Button>
         </div>
       </div>
     </article>

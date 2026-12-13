@@ -35,7 +35,7 @@ interface BookingPanelProps {
   onEventChanged: () => void
 }
 
-const panelClasses = 'rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6'
+const panelClasses = 'scroll-mt-24 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6'
 
 /** Choosing how many tickets to buy, and buying them. The server decides whether a booking succeeds. */
 export function BookingPanel({ event, now, onBooked, onEventChanged }: BookingPanelProps) {
@@ -78,7 +78,7 @@ export function BookingPanel({ event, now, onBooked, onEventChanged }: BookingPa
 
   if (booked) {
     return (
-      <section aria-labelledby="booked-title" className={panelClasses}>
+      <section id="tickets" aria-labelledby="booked-title" className={panelClasses}>
         <span className="mb-3 grid size-10 place-items-center rounded-full bg-success-soft text-success">
           <CheckIcon />
         </span>
@@ -109,7 +109,7 @@ export function BookingPanel({ event, now, onBooked, onEventChanged }: BookingPa
       : null
 
   return (
-    <section aria-labelledby="booking-title" className={panelClasses}>
+    <section id="tickets" aria-labelledby="booking-title" className={panelClasses}>
       <h2 id="booking-title" className="font-display text-xl font-semibold tracking-tight text-ink">
         Get tickets
       </h2>

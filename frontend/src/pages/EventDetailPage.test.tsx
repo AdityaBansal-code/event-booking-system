@@ -80,6 +80,33 @@ describe('EventDetailPage', () => {
     expect(document.querySelector('img')?.getAttribute('src')).toMatch(/^\/images\/events\/concert-\d\.jpg$/)
   })
 
+  describe('scrolling to the ticket selector', () => {
+    function stubScrollIntoView() {
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      return scrollIntoView
+    }
+
+    it('brings the booking panel into view when opened from a Book button', async () => {
+      const scrollIntoView = stubScrollIntoView()
+      renderPage(serving(rockNight), '/events/e1#tickets')
+
+      await screen.findByRole('heading', { level: 1, name: 'Rock Night' })
+
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+      expect(document.getElementById('tickets')).toBe(screen.getByRole('heading', { name: 'Get tickets' }).closest('section'))
+    })
+
+    it('leaves the page where it is when opened without the marker', async () => {
+      const scrollIntoView = stubScrollIntoView()
+      renderPage(serving(rockNight))
+
+      await screen.findByRole('heading', { level: 1, name: 'Rock Night' })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
   it('links back to all events', async () => {
     renderPage(serving(rockNight))
 
